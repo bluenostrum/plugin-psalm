@@ -8,12 +8,14 @@ use Psalm\Issue\CodeIssue;
 use Psalm\PhpUnitPlugin\Plugin as PhpUnitPlugin;
 use ReflectionClass;
 
+use function addcslashes;
 use function array_any;
 use function array_is_list;
 use function array_keys;
 use function array_pop;
 use function explode;
 use function file_exists;
+use function glob;
 use function implode;
 use function in_array;
 use function is_array;
@@ -26,15 +28,18 @@ use function preg_match;
 use function sprintf;
 use function str_starts_with;
 use function strcasecmp;
+use function strlen;
 use function strpbrk;
+use function substr;
 use function trim;
 
 /**
  * The project's settings under extra.bluenostrum.psalm, refused with every problem at once when one
  * would weaken the shared configuration: paths to analyse besides src/ and tests/, ignored files
  * and suppressed issues scoped to paths inside the analysed ones with a reason, stub files, and
- * Psalm plugins. Nothing a setting can say lowers the error level, adds a baseline or suppresses an
- * issue everywhere.
+ * Psalm plugins. The paths extra.bluenostrum.exclude lists, which every tool leaves alone, join the
+ * ignored files, refused as an ignore is. Nothing a setting can say lowers the error level, adds a
+ * baseline or suppresses an issue everywhere.
  *
  * @internal Not part of the package's API; the psalm command is.
  */
@@ -44,6 +49,22 @@ final class Settings
 
     /** The Psalm plugin the shared configuration loads in every project, which requires PHPUnit. */
     public const string PHPUNIT = PhpUnitPlugin::class;
+
+    /** The key, under extra.bluenostrum, of the paths every tool leaves alone. */
+    public const string EXCLUDE = 'exclude';
+
+    private const string EXCLUDE_AT = 'extra.bluenostrum.' . self::EXCLUDE;
+
+    private const string IGNORE_AT = self::AT . '.ignoreFiles';
+
+    private const string COVERS = '%s.paths holds "%s", which covers all of %s/: '
+        . 'name the files or directories inside it that need the %s.';
+
+    /** Why the paths of an ignore are ignored. */
+    private const string IGNORE = 'Psalm cannot analyse the code there';
+
+    /** The directories of the shared layout, which no exclusion covers whole. */
+    private const array LAYOUT = ['bin', 'public', 'src', 'tests'];
 
     private const string AT = 'extra.bluenostrum.' . self::KEY;
 
@@ -70,7 +91,7 @@ final class Settings
 
     /**
      * @param list<string>                                    $paths
-     * @param list<string>                                    $ignoreFiles
+     * @param list<string>                                    $ignoreFiles the ignored and the excluded paths
      * @param array<string, list<string>>                     $suppress    the paths of each issue type
      * @param list<array{path: string, preloadClasses: bool}> $stubs
      * @param list<string>                                    $plugins
@@ -100,6 +121,12 @@ final class Settings
         return null;
     }
 
+    /** The problem of $path covering all of $covered, which no $what may. */
+    private function covers(string $at, string $path, string $covered, string $what): string
+    {
+        return sprintf(self::COVERS, $at, $path, $covered, $what);
+    }
+
     /**
      * One entry of a list of objects, with its allowed fields checked; null when it is no object.
      *
@@ -126,6 +153,42 @@ final class Settings
         return $entry;
     }
 
+    /**
+     * The paths an excluded $path, $relative to the root, matches, each strictly inside an analysed
+     * path and never covering one or a directory of the shared layout whole; none, with a problem,
+     * when it matches nothing or one match is refused.
+     *
+     * @return list<string>
+     */
+    private function expanded(string $at, string $path, string $relative): array
+    {
+        $matches = glob(addcslashes($this->project->root, '*?[') . '/' . addcslashes($relative, '?['));
+
+        $expanded = [];
+
+        foreach ($matches === false ? [] : $matches as $match) {
+            $match = substr($match, strlen($this->project->root) + 1);
+
+            $problem = in_array($match, self::LAYOUT, true)
+                ? $this->covers($at, $path, $match, 'exclusion')
+                : $this->scopeProblem($at, $path, $match, 'exclusion', []);
+
+            if ($problem !== null) {
+                $this->problems[] = $problem;
+
+                return [];
+            }
+
+            $expanded[] = $match;
+        }
+
+        if ($expanded === []) {
+            $this->problems[] = sprintf('%s.paths holds "%s", which matches no file or directory.', $at, $path);
+        }
+
+        return $expanded;
+    }
+
     /** The value when it is a boolean, else null. */
     private function flag(mixed $value): bool|null
     {
@@ -133,28 +196,29 @@ final class Settings
     }
 
     /**
-     * The ignored files, each a reason and the paths it covers.
+     * The ignored files at $at, each a reason and the paths it covers: the paths of an ignore as
+     * they are, those of an exclusion expanded.
      *
      * @return list<string>
      */
-    private function ignores(mixed $value): array
+    private function ignores(string $at, mixed $value, string $why, string $what, bool $expand): array
     {
         $paths = [];
 
-        $entries = $this->list('ignoreFiles', $value);
+        $entries = $this->list($at, $value);
 
         foreach (array_keys($entries) as $index) {
-            $at = sprintf('%s.ignoreFiles[%d]', self::AT, $index);
+            $entryAt = sprintf('%s[%d]', $at, $index);
 
-            $entry = $this->entry($at, $entries[$index], ['paths', 'reason']);
+            $entry = $this->entry($entryAt, $entries[$index], ['paths', 'reason']);
 
             if ($entry === null) {
                 continue;
             }
 
-            $paths = [...$paths, ...$this->scoped($at, $entry['paths'] ?? null, 'ignore', [])];
+            $paths = [...$paths, ...$this->scoped($entryAt, $entry['paths'] ?? null, $what, [], $expand)];
 
-            $this->reason($at, $entry['reason'] ?? null, 'Psalm cannot analyse the code there', 'ignore');
+            $this->reason($entryAt, $entry['reason'] ?? null, $why, $what);
         }
 
         return $paths;
@@ -212,7 +276,7 @@ final class Settings
      *
      * @return array<int, mixed>
      */
-    private function list(string $key, mixed $value): array
+    private function list(string $at, mixed $value): array
     {
         if ($value === null) {
             return [];
@@ -222,7 +286,7 @@ final class Settings
             return $value;
         }
 
-        $this->problems[] = sprintf('%s.%s must be a list.', self::AT, $key);
+        $this->problems[] = sprintf('%s must be a list.', $at);
 
         return [];
     }
@@ -244,7 +308,7 @@ final class Settings
     {
         $settings = new self([], [], [], [], [], $project);
 
-        $parsed = $settings->parse($project->settings());
+        $parsed = $settings->parse($project->settings(), $project->exclude());
 
         if ($settings->problems !== []) {
             throw InvalidSettings::of($project->file(), $settings->problems);
@@ -262,7 +326,7 @@ final class Settings
         );
     }
 
-    private function parse(mixed $settings): self
+    private function parse(mixed $settings, mixed $exclude): self
     {
         if ($settings !== null && (! is_array($settings) || ($settings !== [] && array_is_list($settings)))) {
             $this->problems[] = sprintf('%s must be an object of %s.', self::AT, self::KEY_LIST);
@@ -286,7 +350,10 @@ final class Settings
 
         return new self(
             $paths,
-            $this->ignores($settings['ignoreFiles'] ?? null),
+            [
+                ...$this->ignores(self::IGNORE_AT, $settings['ignoreFiles'] ?? null, self::IGNORE, 'ignore', false),
+                ...$this->ignores(self::EXCLUDE_AT, $exclude, 'the paths are no code to check', 'exclusion', true),
+            ],
             $this->suppressions($settings['suppress'] ?? null),
             $this->stubs($settings['stubs'] ?? null),
             $this->plugins($settings['plugins'] ?? null),
@@ -399,7 +466,7 @@ final class Settings
      *
      * @return list<string>
      */
-    private function scoped(string $at, mixed $value, string $what, array $wholes): array
+    private function scoped(string $at, mixed $value, string $what, array $wholes, bool $expand = false): array
     {
         $paths = [];
 
@@ -408,6 +475,12 @@ final class Settings
 
             if ($relative === null || $relative === '') {
                 $this->problems[] = $this->outside($at . '.paths', $path);
+
+                continue;
+            }
+
+            if ($expand) {
+                $paths = [...$paths, ...$this->expanded($at, $path, $relative)];
 
                 continue;
             }
@@ -454,14 +527,7 @@ final class Settings
 
         if ($covered !== null && ! in_array($covered, $wholes, true)) {
             return $prefix === $relative
-                ? sprintf(
-                    '%s.paths holds "%s", which covers all of %s/: '
-                    . 'name the files or directories inside it that need the %s.',
-                    $at,
-                    $path,
-                    $covered,
-                    $what,
-                )
+                ? $this->covers($at, $path, $covered, $what)
                 : sprintf(
                     '%s.paths holds "%s", whose pattern starts at all of %s/: '
                     . 'start it inside a directory of %s/, such as %s/Legacy/*.',
@@ -631,7 +697,7 @@ final class Settings
     {
         $suppress = [];
 
-        $entries = $this->list('suppress', $value);
+        $entries = $this->list(self::AT . '.suppress', $value);
 
         foreach (array_keys($entries) as $index) {
             $at = sprintf('%s.suppress[%d]', self::AT, $index);

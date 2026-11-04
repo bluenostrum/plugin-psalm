@@ -16,6 +16,9 @@ use Psalm\Issue\MixedAssignment;
 use Psalm\PhpUnitPlugin\Plugin;
 
 use function implode;
+use function json_encode;
+
+use const JSON_THROW_ON_ERROR;
 
 #[CoversClass(Settings::class)]
 #[CoversClass(InvalidSettings::class)]
@@ -38,22 +41,33 @@ final class SettingsTest extends TestCase
 
     private const string LOADED = ', which the shared configuration loads already: remove it.';
 
+    private const string EXCLUDE = 'extra.bluenostrum.exclude';
+
+    private const string EXCLUDE_REASON = '.reason must say why the paths are no code to check: no exclusion goes'
+        . ' without one.';
+
+    private const string EXCLUDE_ENTRY = ' must be an object of paths and reason.';
+
+    private const string NOTHING = '", which matches no file or directory.';
+
     /**
-     * A project with src/, tests/, bin/ and resources/migrations/, a docs/ directory and the srcs/
-     * and tes/ siblings of the analysed paths, two stub files and a root PHP file, whose
-     * composer.json holds the settings.
+     * A project with src/, tests/, bin/, public/ and resources/migrations/, a docs/ directory and
+     * the srcs/ and tes/ siblings of the analysed paths, two stub files and a root PHP file, whose
+     * composer.json holds the settings and, unless null, the exclusions.
      */
-    private function project(TemporaryProject $directory, mixed $settings): Project
+    private function project(TemporaryProject $directory, mixed $settings, mixed $exclude = null): Project
     {
-        $directory->settings($settings);
+        $directory->settings($settings, $exclude);
 
         $files = [
             'src/A.php',
             'src/Entity/B.php',
+            'src/Legacy/B.php',
             'src/Legacy/C.php',
             'tests/ATest.php',
             'tests/Fixture/D.php',
             'bin/console',
+            'public/index.php',
             'resources/migrations/V1.php',
             'resources/stubs/php85.php',
             'resources/stubs/symfony.php',
@@ -68,6 +82,173 @@ final class SettingsTest extends TestCase
         }
 
         return Project::at($directory->root);
+    }
+
+    /**
+     * Exclusions and settings, and the ignored files they make.
+     *
+     * @return iterable<string, array{mixed, mixed, list<string>}>
+     */
+    public static function provideExclusions(): iterable
+    {
+        yield 'none' => [null, [], []];
+
+        yield 'an empty list' => [[], null, []];
+
+        yield 'a directory, a pattern and a file, after the ignored files' => [
+            [
+                ['paths' => ['./tests/Fixture/', 'src/Legacy/*'], 'reason' => 'Fixtures and generated code.'],
+                ['paths' => ['src/*/B.php', 'src/A.php'], 'reason' => 'Generated.'],
+            ],
+            ['ignoreFiles' => [['paths' => ['src/Entity'], 'reason' => 'R.']]],
+            [
+                'src/Entity',
+                'tests/Fixture',
+                'src/Legacy/B.php',
+                'src/Legacy/C.php',
+                'src/Entity/B.php',
+                'src/Legacy/B.php',
+                'src/A.php',
+            ],
+        ];
+
+        yield 'a path inside an analysed path the settings add' => [
+            [['paths' => ['resources/migrations/V1.php', 'bin/*'], 'reason' => 'Generated.']],
+            ['paths' => ['bin', 'resources/migrations']],
+            ['resources/migrations/V1.php', 'bin/console'],
+        ];
+    }
+
+    /**
+     * Exclusions and settings, and the problems they are refused with.
+     *
+     * @return iterable<string, array{mixed, mixed, list<string>}>
+     */
+    public static function provideRefusedExclusions(): iterable
+    {
+        yield 'exclusions that are no list' => ['tests/Fixture', null, [self::EXCLUDE . ' must be a list.']];
+
+        yield 'exclusions that are an object' => [
+            ['paths' => ['tests/Fixture'], 'reason' => 'R.'],
+            null,
+            [self::EXCLUDE . ' must be a list.'],
+        ];
+
+        yield 'an exclusion that is no object' => [
+            ['tests/Fixture', [], ['paths' => ['tests/Fixture'], 'reason' => 'R.']],
+            null,
+            [self::EXCLUDE . '[0]' . self::EXCLUDE_ENTRY, self::EXCLUDE . '[1]' . self::EXCLUDE_ENTRY],
+        ];
+
+        yield 'an exclusion with an unknown field, no paths and no reason' => [
+            [
+                ['path' => 'tests/Fixture'],
+                ['paths' => ['tests/Fixture'], 'reason' => 'R.', 'tools' => ['psalm']],
+            ],
+            null,
+            [
+                self::EXCLUDE . '[0].path is no setting: an entry holds paths and reason.',
+                self::EXCLUDE . '[0].paths must list at least one path.',
+                self::EXCLUDE . '[0]' . self::EXCLUDE_REASON,
+                self::EXCLUDE . '[1].tools is no setting: an entry holds paths and reason.',
+            ],
+        ];
+
+        yield 'an exclusion with empty paths and a blank reason' => [
+            [['paths' => [], 'reason' => ' '], ['paths' => 'tests/Fixture', 'reason' => 1]],
+            null,
+            [
+                self::EXCLUDE . '[0].paths must list at least one path.',
+                self::EXCLUDE . '[0]' . self::EXCLUDE_REASON,
+                self::EXCLUDE . '[1].paths must list at least one path.',
+                self::EXCLUDE . '[1]' . self::EXCLUDE_REASON,
+            ],
+        ];
+
+        yield 'an exclusion with a blank path or a number' => [
+            [['paths' => ['tests/Fixture', ''], 'reason' => 'R.'], ['paths' => [1], 'reason' => 'R.']],
+            null,
+            [self::EXCLUDE . '[0].paths must hold paths only.', self::EXCLUDE . '[1].paths must hold paths only.'],
+        ];
+
+        yield 'paths outside the project, climbing out or naming the root' => [
+            [['paths' => ['/tmp/src', 'tests/../..', '.', './', 'tests/Fixture'], 'reason' => 'R.']],
+            null,
+            [
+                self::EXCLUDE . '[0].paths holds "/tmp/src' . self::OUTSIDE,
+                self::EXCLUDE . '[0].paths holds "tests/../..' . self::OUTSIDE,
+                self::EXCLUDE . '[0].paths holds ".' . self::OUTSIDE,
+                self::EXCLUDE . '[0].paths holds "./' . self::OUTSIDE,
+            ],
+        ];
+
+        yield 'paths and patterns matching nothing, with ? and [ taken as they are' => [
+            [
+                [
+                    'paths' => ['tests/Missing', 'tests/Fixture/*.txt', 'tests/Fixture/?.php', 'src/[AB].php'],
+                    'reason' => 'R.',
+                ],
+            ],
+            null,
+            [
+                self::EXCLUDE . '[0].paths holds "tests/Missing' . self::NOTHING,
+                self::EXCLUDE . '[0].paths holds "tests/Fixture/*.txt' . self::NOTHING,
+                self::EXCLUDE . '[0].paths holds "tests/Fixture/?.php' . self::NOTHING,
+                self::EXCLUDE . '[0].paths holds "src/[AB].php' . self::NOTHING,
+            ],
+        ];
+
+        yield 'paths and patterns covering a directory of the layout' => [
+            [
+                ['paths' => ['src', './tests/', 'bin', 'public/', '*', 'tests/Fixture'], 'reason' => 'R.'],
+                ['paths' => ['s*'], 'reason' => 'R.'],
+            ],
+            null,
+            [
+                self::EXCLUDE . '[0].paths holds "src", which covers all of src/: name the files or directories'
+                . ' inside it that need the exclusion.',
+                self::EXCLUDE . '[0].paths holds "./tests/", which covers all of tests/: name the files or'
+                . ' directories inside it that need the exclusion.',
+                self::EXCLUDE . '[0].paths holds "bin", which covers all of bin/: name the files or directories'
+                . ' inside it that need the exclusion.',
+                self::EXCLUDE . '[0].paths holds "public/", which covers all of public/: name the files or'
+                . ' directories inside it that need the exclusion.',
+                self::EXCLUDE . '[0].paths holds "*", which covers all of bin/: name the files or directories'
+                . ' inside it that need the exclusion.',
+                self::EXCLUDE . '[1].paths holds "s*", which covers all of src/: name the files or directories'
+                . ' inside it that need the exclusion.',
+            ],
+        ];
+
+        yield 'paths in no analysed path, or covering one the settings add' => [
+            [
+                ['paths' => ['docs/example.php', 'tes', 'resources', 'resources/migrations'], 'reason' => 'R.'],
+                ['paths' => ['resources/*'], 'reason' => 'R.'],
+            ],
+            ['paths' => ['resources/migrations']],
+            [
+                self::EXCLUDE . '[0].paths holds "docs/example.php", which lies in no path Psalm analyses'
+                . ' (src, tests, resources/migrations): name one inside them.',
+                self::EXCLUDE . '[0].paths holds "tes", which lies in no path Psalm analyses'
+                . ' (src, tests, resources/migrations): name one inside them.',
+                self::EXCLUDE . '[0].paths holds "resources", which covers all of resources/migrations/: name the'
+                . ' files or directories inside it that need the exclusion.',
+                self::EXCLUDE . '[0].paths holds "resources/migrations", which covers all of resources/migrations/:'
+                . ' name the files or directories inside it that need the exclusion.',
+                self::EXCLUDE . '[1].paths holds "resources/*", which covers all of resources/migrations/: name the'
+                . ' files or directories inside it that need the exclusion.',
+            ],
+        ];
+
+        yield 'exclusions refused after the settings' => [
+            [['paths' => ['src'], 'reason' => 'R.']],
+            ['errorLevel' => 3],
+            [
+                self::AT . '.errorLevel is no setting: the settings are ' . self::KEYS . '.',
+                self::EXCLUDE . '[0].paths holds "src", which covers all of src/: name the files or directories'
+                . ' inside it that need the exclusion.',
+            ],
+        ];
     }
 
     /**
@@ -426,6 +607,27 @@ final class SettingsTest extends TestCase
     }
 
     /** @param list<string> $problems */
+    #[DataProvider('provideRefusedExclusions')]
+    #[TestDox('Exclusions that are malformed or cover too much are refused with every problem: $_dataName')]
+    public function testRefusesExclusions(mixed $exclude, mixed $settings, array $problems): void
+    {
+        $directory = new TemporaryProject();
+
+        $project = $this->project($directory, $settings, $exclude);
+
+        try {
+            Settings::of($project);
+
+            Assert::fail('The exclusions were taken.');
+        } catch (InvalidSettings $invalidSettings) {
+            Assert::assertSame(
+                $project->file() . " weakens the Psalm configuration:\n- " . implode("\n- ", $problems),
+                $invalidSettings->getMessage(),
+            );
+        }
+    }
+
+    /** @param list<string> $problems */
     #[DataProvider('provideWeakenedSettings')]
     #[TestDox('Settings that weaken the configuration are refused with every problem: $_dataName')]
     public function testRefusesWeakenedSettings(mixed $settings, array $problems): void
@@ -444,6 +646,36 @@ final class SettingsTest extends TestCase
                 $invalidSettings->getMessage(),
             );
         }
+    }
+
+    /** @param list<string> $ignoreFiles */
+    #[DataProvider('provideExclusions')]
+    #[TestDox('Exclusions join the ignored files, patterns expanded: $_dataName')]
+    public function testTakesExclusions(mixed $exclude, mixed $settings, array $ignoreFiles): void
+    {
+        $directory = new TemporaryProject();
+
+        Assert::assertSame($ignoreFiles, Settings::of($this->project($directory, $settings, $exclude))->ignoreFiles);
+    }
+
+    #[TestDox('An exclusion is expanded in a project whose root holds pattern characters')]
+    public function testTakesExclusionsUnderARootWithPatternCharacters(): void
+    {
+        $directory = new TemporaryProject();
+
+        $directory->write('a[1]*/composer.json', json_encode(
+            ['extra' => ['bluenostrum' => ['exclude' => [['paths' => ['tests/Fixture/*'], 'reason' => 'R.']]]]],
+            JSON_THROW_ON_ERROR,
+        ));
+
+        $directory->write('a[1]*/tests/Fixture/D.php');
+
+        $directory->write('a1x/tests/Fixture/E.php');
+
+        Assert::assertSame(
+            ['tests/Fixture/D.php'],
+            Settings::of(Project::at($directory->root . '/a[1]*'))->ignoreFiles,
+        );
     }
 
     /** @param array<string, mixed> $expected */

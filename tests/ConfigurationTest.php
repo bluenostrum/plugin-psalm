@@ -130,6 +130,43 @@ final class ConfigurationTest extends TestCase
         );
     }
 
+    #[TestDox('Excluded paths join the ignored files, as directories or files, patterns expanded')]
+    public function testEncodesExclusions(): void
+    {
+        $project = $this->project(
+            null,
+            'src/A.php',
+            'src/Legacy/C.php',
+            'tests/Fixture/D.php',
+            'tests/Generated/E.php',
+            'tests/Generated/F.php',
+        );
+
+        $project->settings(
+            ['ignoreFiles' => [['paths' => ['src/Legacy/*'], 'reason' => 'R.']]],
+            [['paths' => ['tests/Fixture', 'tests/Generated/*', 'src/A.php'], 'reason' => 'Generated.']],
+        );
+
+        Assert::assertSame(
+            self::HEAD
+            . "  <projectFiles>\n"
+            . "    <directory name=\"src\"/>\n"
+            . "    <directory name=\"tests\"/>\n"
+            . "    <ignoreFiles>\n"
+            . "      <directory name=\"vendor\"/>\n"
+            . "      <directory name=\"src/Legacy/*\"/>\n"
+            . "      <directory name=\"tests/Fixture\"/>\n"
+            . "      <file name=\"tests/Generated/E.php\"/>\n"
+            . "      <file name=\"tests/Generated/F.php\"/>\n"
+            . "      <file name=\"src/A.php\"/>\n"
+            . "    </ignoreFiles>\n"
+            . "  </projectFiles>\n"
+            . self::PHPUNIT
+            . "</psalm>\n",
+            Configuration::for(Project::at($project->root)),
+        );
+    }
+
     #[TestDox('src/ and tests/ are listed only where they exist')]
     public function testListsOnlyTheExistingAnalysedPaths(): void
     {

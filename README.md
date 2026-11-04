@@ -106,5 +106,36 @@ configuration, and writes nothing:
 - A field or setting it does not know, so the error level, a baseline or a suppression everywhere
   cannot be set at all.
 
+### Excluded paths
+
+A path that is no code to check at all, fixtures, generated files or a test project, goes under
+`extra.bluenostrum.exclude`, the key every bluenostrum tool plugin reads, so it is listed once for
+all of them:
+
+```json
+"extra": {
+    "bluenostrum": {
+        "exclude": [
+            {
+                "paths": ["tests/Fixture", "tests/Generated/*.php"],
+                "reason": "Fixtures and generated code, which no tool checks."
+            }
+        ]
+    }
+}
+```
+
+Each entry holds the `paths`, relative to the root, and the `reason` they are no code to check. A
+`*` matches any characters within one path segment, never across `/`, and is expanded against the
+root; every path or match joins `<ignoreFiles>`, a `<directory>` or a `<file>` as it is on disk,
+exactly as an `ignoreFiles` path does; `ignoreFiles` keeps working for what Psalm alone leaves
+alone.
+
+The command refuses, with the other problems, exclusions that are no list, an entry that is no
+object of `paths` and `reason` or misses either, a path that is absolute, climbs out with `..`,
+names the root or matches no file or directory, and a path or match that covers all of `bin`,
+`public`, `src` or `tests`. Each match is held to the rule of an `ignoreFiles` path: it lies
+strictly inside a path Psalm analyses and covers none whole.
+
 `extra.bluenostrum.plugin` in this package's `composer.json` declares the command and the
 settings key to `bluenostrum/plugin-captainhook`, whose `verify` runs `composer psalm`.

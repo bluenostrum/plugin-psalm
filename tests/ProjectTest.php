@@ -36,6 +36,27 @@ final class ProjectTest extends TestCase
         yield 'climbing out' => ['src/../..', null];
     }
 
+    #[TestDox('The exclusions are what extra.bluenostrum.exclude holds, or null')]
+    public function testReadsTheExclusions(): void
+    {
+        $project = new TemporaryProject();
+
+        $project->settings(null, [['paths' => ['tests/Fixture'], 'reason' => 'R.']]);
+
+        Assert::assertSame(
+            [['paths' => ['tests/Fixture'], 'reason' => 'R.']],
+            Project::at($project->root)->exclude(),
+        );
+
+        $project->settings(['paths' => ['bin']]);
+
+        Assert::assertNull(Project::at($project->root)->exclude());
+
+        $project->composer(['name' => 'acme/app']);
+
+        Assert::assertNull(Project::at($project->root)->exclude());
+    }
+
     #[TestDox('The settings are what extra.bluenostrum.psalm holds, or null')]
     public function testReadsTheSettings(): void
     {

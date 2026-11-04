@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `extra.bluenostrum.exclude`, the paths every bluenostrum tool plugin leaves alone, listed once: each entry the `paths` and the `reason` they are no code to check, a `*` matching within one path segment and expanded against the root. Every path or match joins `<ignoreFiles>` in `var/psalm.xml` as an `ignoreFiles` path does, held to the same rule (strictly inside an analysed path, covering none whole). The command refuses, with every problem at once, exclusions that are no list, an entry that is no object of `paths` and `reason`, misses either or holds another field, and a path that is absolute, climbs out with `..`, names the root, matches nothing or covers all of `bin`, `public`, `src` or `tests`.
+
 ## [1.0.0] - 2026-11-04
 
 ### Added

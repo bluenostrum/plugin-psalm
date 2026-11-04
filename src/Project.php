@@ -20,7 +20,8 @@ use function str_starts_with;
 use const JSON_THROW_ON_ERROR;
 
 /**
- * The project Psalm runs on: its composer.json and the settings under extra.bluenostrum.psalm.
+ * The project Psalm runs on: its composer.json, the settings under extra.bluenostrum.psalm and the
+ * paths every tool leaves alone under extra.bluenostrum.exclude.
  *
  * @internal Not part of the package's API; the psalm command is.
  */
@@ -60,6 +61,23 @@ final readonly class Project
         }
 
         return new self($root, $composer);
+    }
+
+    /** @return array<mixed> what extra.bluenostrum holds, or none */
+    private function bluenostrum(): array
+    {
+        $extra = $this->map($this->composer['extra'] ?? null);
+
+        return $this->map($extra['bluenostrum'] ?? null);
+    }
+
+    /**
+     * What extra.bluenostrum.exclude holds, the paths every tool leaves alone, or null when
+     * composer.json sets nothing there.
+     */
+    public function exclude(): mixed
+    {
+        return $this->bluenostrum()[Settings::EXCLUDE] ?? null;
     }
 
     public function file(): string
@@ -105,8 +123,6 @@ final readonly class Project
     /** What extra.bluenostrum.psalm holds, or null when composer.json sets nothing there. */
     public function settings(): mixed
     {
-        $extra = $this->map($this->composer['extra'] ?? null);
-
-        return $this->map($extra['bluenostrum'] ?? null)[Settings::KEY] ?? null;
+        return $this->bluenostrum()[Settings::KEY] ?? null;
     }
 }

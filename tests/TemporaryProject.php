@@ -70,10 +70,19 @@ final readonly class TemporaryProject
         $this->write('composer.json', json_encode($composer, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES));
     }
 
-    /** Writes composer.json with the settings under extra.bluenostrum.psalm. */
-    public function settings(mixed $settings): void
+    /**
+     * Writes composer.json with the settings under extra.bluenostrum.psalm and, unless null, the
+     * exclusions under extra.bluenostrum.exclude.
+     */
+    public function settings(mixed $settings, mixed $exclude = null): void
     {
-        $this->composer(['extra' => ['bluenostrum' => ['psalm' => $settings]]]);
+        $this->composer([
+            'extra' => [
+                'bluenostrum' => $exclude === null
+                    ? ['psalm' => $settings]
+                    : ['psalm' => $settings, 'exclude' => $exclude],
+            ],
+        ]);
     }
 
     public function write(string $file, string $content = '<?php'): void
