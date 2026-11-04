@@ -125,17 +125,24 @@ all of them:
 }
 ```
 
-Each entry holds the `paths`, relative to the root, and the `reason` they are no code to check. A
-`*` matches any characters within one path segment, never across `/`, and is expanded against the
-root; every path or match joins `<ignoreFiles>`, a `<directory>` or a `<file>` as it is on disk,
-exactly as an `ignoreFiles` path does; `ignoreFiles` keeps working for what Psalm alone leaves
-alone.
+Each entry holds the `paths`, relative to the root, and the `reason` they hold no code to check.
+Only `*` is a wildcard: it matches any characters within one path segment, never across `/`, and
+is expanded against the root; `?` and `[` match themselves. A directory excludes what lies inside
+it, not a sibling sharing its name's start: `tests/Fixture` leaves `tests/Fixtures/` and
+`tests/FixtureTest.php` analysed.
 
-The command refuses, with the other problems, exclusions that are no list, an entry that is no
-object of `paths` and `reason` or misses either, a path that is absolute, climbs out with `..`,
-names the root or matches no file or directory, and a path or match that covers all of `bin`,
-`public`, `src` or `tests`. Each match is held to the rule of an `ignoreFiles` path: it lies
-strictly inside a path Psalm analyses and covers none whole.
+Every path or match Psalm analyses something of, inside an analysed path, one, or one around a path
+`paths` adds (Psalm then analyses nothing there), joins `<ignoreFiles>`, a `<directory>` or a
+`<file>` as it is on disk, exactly as an `ignoreFiles` path does. A match in no path Psalm analyses
+is left out of `var/psalm.xml`, never refused, since another tool may check it. `ignoreFiles` keeps
+working, with its own rules, for what Psalm alone leaves alone.
+
+The command refuses, after the problems of `extra.bluenostrum.psalm`, exclusions that are no list,
+an entry that is no object of `paths` and `reason`, misses either or holds another field, and a
+path that is absolute, climbs out with `..`, is the whole project (`.`), matches nothing, or covers
+all of `bin`, `public`, `src` or `tests`: by naming it, or by matching everything directly inside
+it, dotfiles included (`src/*`, or `src/*.php` when `src` holds PHP files only), one line for each
+directory covered.
 
 `extra.bluenostrum.plugin` in this package's `composer.json` declares the command and the
 settings key to `bluenostrum/plugin-captainhook`, whose `verify` runs `composer psalm`.

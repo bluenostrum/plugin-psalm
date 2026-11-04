@@ -77,7 +77,7 @@ final readonly class Project
      */
     public function exclude(): mixed
     {
-        return $this->bluenostrum()[Settings::EXCLUDE] ?? null;
+        return $this->bluenostrum()[Exclusions::KEY] ?? null;
     }
 
     public function file(): string
