@@ -1,0 +1,15 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+
+- `composer psalm`, from a Composer plugin: it writes the repository's `var/psalm.xml` from the shared settings (`errorLevel="1"`, no baseline, no unused-code report, the cache in `var/psalm/`, `src/` and `tests/` analysed, `vendor/` ignored) and the settings under `extra.bluenostrum.psalm` in `composer.json`, and runs Psalm on it with `XDEBUG_MODE=off`. The command line is the package's, so nothing narrows the run; the root holds no tool file, and `.gitignore` needs no entry, since `var/` is ignored already. A repository deletes its `psalm.xml` and allows the plugin in `config.allow-plugins`.
+- The settings: `paths` to analyse besides `src` and `tests`, `ignoreFiles` and `suppress` each scoped to paths with a reason, `stubs` with optional class preloading, and Psalm `plugins`. The command refuses, with every problem at once, settings that would weaken the shared configuration, and writes nothing: an ignore or suppression without a reason or paths, a suppression of anything but a concrete Psalm issue type, a path outside the project, missing, in no analysed path or covering one whole (a suppression may cover all of `tests`), a pattern starting at all of one or matching the whole project, a plugin that is no class name, a stub that is no existing file, and a field or setting it does not know.
+- `vimeo/psalm` is required at `^6.20.5 || ^7.0`, so repositories held on Psalm 6 resolve it.
+- `extra.bluenostrum.plugin` declares the command and the settings key to `bluenostrum/plugin-captainhook`, whose `verify` runs `composer psalm`.

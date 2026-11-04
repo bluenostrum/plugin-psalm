@@ -1,0 +1,106 @@
+# bluenostrum/plugin-psalm
+
+The `composer psalm` command: Psalm on the configuration every bluenostrum repository shares,
+with the additions a repository needs, scoped and justified, and nothing that weakens it.
+
+## Installation
+
+```json
+"repositories": [
+    {
+        "name": "plugin-psalm",
+        "type": "vcs",
+        "url": "https://github.com/bluenostrum/plugin-psalm"
+    }
+]
+```
+
+```bash
+composer require --dev bluenostrum/plugin-psalm
+```
+
+The package is a Composer plugin; allow it in `config.allow-plugins`, and delete the repository's
+`psalm.xml` and its `psalm` script, which the command replaces. Nothing else changes: the command
+writes its file under `var/`, which every bluenostrum repository ignores already. The package
+requires `vimeo/psalm` at `^6.20.5 || ^7.0`; a repository that must stay on Psalm 6 keeps its own
+`vimeo/psalm` constraint in `require-dev`.
+
+```json
+"config": {
+    "allow-plugins": {
+        "bluenostrum/plugin-psalm": true
+    }
+}
+```
+
+## Usage
+
+```bash
+composer psalm
+```
+
+The command writes `var/psalm.xml` from the shared settings and the project's settings in
+`composer.json`, then runs Psalm on it from the root with `XDEBUG_MODE=off`. Nothing on the
+command line is the project's, so nothing narrows the run. The root holds no tool file: the
+generated file lives under `var/` and is rewritten on every run, so do not edit it; point an
+editor's Psalm integration at `var/psalm.xml`, after one run of the command.
+
+The shared settings: `errorLevel="1"`, no baseline, `findUnusedCode` and `findUnusedBaselineRecord`
+off, the cache in `var/psalm/`, `src/` and `tests/` analysed where they exist and `vendor/` ignored.
+The file sets `resolveFromConfigFile="false"`, so Psalm resolves every path against the root it
+runs from, and the paths read as the settings give them.
+
+## Settings
+
+What a project adds goes under `extra.bluenostrum.psalm` in `composer.json`:
+
+```json
+"extra": {
+    "bluenostrum": {
+        "psalm": {
+            "paths": ["bin", "public", "resources/migrations"],
+            "ignoreFiles": [
+                {
+                    "paths": ["src/Bridge/Doctrine/Domain/mapping"],
+                    "reason": "The Doctrine mapping files are generated."
+                }
+            ],
+            "suppress": [
+                {
+                    "issue": "ClassMustBeFinal",
+                    "paths": ["src/Entity"],
+                    "reason": "Doctrine proxies extend the entities."
+                }
+            ],
+            "stubs": [
+                "resources/stubs/symfony.php",
+                {"path": "resources/stubs/php85.php", "preloadClasses": true}
+            ],
+            "plugins": ["Psalm\\PhpUnitPlugin\\Plugin"]
+        }
+    }
+}
+```
+
+| Setting | Holds |
+|---|---|
+| `paths` | Paths analysed besides `src` and `tests`, relative to the root; each must exist and lie outside the paths analysed already |
+| `ignoreFiles` | Files Psalm leaves alone, each the `paths` and the `reason` it cannot analyse the code there; a path or pattern starts strictly inside an analysed path (`tests/Fixture`, not `tests` or `tests/*`) |
+| `suppress` | Suppressions, each a Psalm `issue` type, the `paths` it is scoped to and the `reason` the issue cannot be fixed there; a path may cover all of `tests`, never all of `src` or of a path the settings add |
+| `stubs` | Stub files, each a path or an object of the `path` and `preloadClasses`; each must exist |
+| `plugins` | Psalm plugin classes, added to `<plugins>` |
+
+The command refuses, with every problem at once, settings that would weaken the shared
+configuration, and writes nothing:
+
+- An ignore or suppression without `reason` or `paths`; a suppression of anything but a concrete
+  Psalm issue type, spelled as Psalm spells it.
+- A path that is absolute, climbs out with `..`, does not exist, lies in no analysed path or
+  covers one whole; a pattern that starts at all of one (`src/*`) or matches the whole project
+  (`*.php`).
+- A plugin that is no class name; a stub that is no existing file.
+- A field or setting it does not know, so the error level, a baseline or a suppression everywhere
+  cannot be set at all.
+
+`extra.bluenostrum.plugin` in this package's `composer.json` declares the command and the
+settings key to `bluenostrum/plugin-captainhook`, whose `verify` runs `composer psalm`.
