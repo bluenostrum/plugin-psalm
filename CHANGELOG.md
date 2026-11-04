@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-04
+
 ### Added
 
 - `extra.bluenostrum.exclude`, the paths every bluenostrum tool plugin leaves alone, listed once: each entry the `paths` and the `reason` they hold no code to check, only `*` a wildcard, matching within one path segment and expanded against the root. Every path or match Psalm analyses something of joins `<ignoreFiles>` in `var/psalm.xml` as an `ignoreFiles` path does; one in no analysed path is left out, never refused. The command refuses, after the problems of `extra.bluenostrum.psalm` and with every problem at once, exclusions that are no list, an entry that is no object of `paths` and `reason`, misses either or holds another field, and a path that is absolute, climbs out with `..`, is the whole project, matches nothing, or covers all of `bin`, `public`, `src` or `tests`, by naming it or matching everything directly inside it.
@@ -21,5 +23,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The shared configuration loads the PHPUnit plugin in every project, since every repository with PHP code runs PHPUnit; `plugins` takes the project's other plugins and refuses the PHPUnit one.
 - `extra.bluenostrum.plugin` declares the command and the settings key to `bluenostrum/plugin-captainhook`, whose `verify` runs `composer psalm`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-psalm/compare/1.0.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-psalm/compare/1.1.0...HEAD
+[1.1.0]: https://github.com/bluenostrum/plugin-psalm/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/bluenostrum/plugin-psalm/releases/tag/1.0.0
