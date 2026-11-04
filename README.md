@@ -19,7 +19,7 @@ with the additions a repository needs, scoped and justified, and nothing that we
 composer require --dev bluenostrum/plugin-psalm
 ```
 
-The package is a Composer plugin; allow it in `config.allow-plugins`, and delete the repository's
+The package is a Composer plugin; allow it in `config.allow-plugins`, through the `bluenostrum/plugin-*` pattern that covers every bluenostrum plugin, and delete the repository's
 `psalm.xml` and its `psalm` script, which the command replaces. Nothing else changes: the command
 writes its file under `var/`, which every bluenostrum repository ignores already.
 
@@ -30,7 +30,7 @@ from its `require-dev`. A repository still on Psalm 6 cannot install it.
 ```json
 "config": {
     "allow-plugins": {
-        "bluenostrum/plugin-psalm": true
+        "bluenostrum/plugin-*": true
     }
 }
 ```
