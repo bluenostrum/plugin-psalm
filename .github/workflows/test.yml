@@ -131,12 +131,17 @@ jobs:
           COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.CORE_REPO_TOKEN }}"}}'
         run: composer install --no-interaction --prefer-dist --ansi
 
+      # Only the direct requirements go to their lower bounds (Psalm 7.0.0, its PHPUnit plugin 0.21.0):
+      # with --with-all-dependencies Composer also takes Psalm's own dependencies to the oldest
+      # releases Psalm accepts, and old amphp, libdns and uri releases cannot run on PHP 8.4+.
+      # Psalm's constraints, not this package, decide those, so only what this package
+      # declares is tested at its bound.
       - name: Downgrade production dependencies to lowest versions
         env:
           COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ secrets.CORE_REPO_TOKEN }}"}}'
         run: |
           PACKAGES=$(php -r '$j = json_decode(file_get_contents("composer.json"), true); foreach (array_keys($j["require"]) as $p) { if ($p !== "php" && !str_starts_with($p, "ext-")) { echo $p, " "; } }')
-          composer update --prefer-lowest --prefer-stable --with-all-dependencies --no-interaction --prefer-dist --ansi $PACKAGES
+          composer update --prefer-lowest --prefer-stable --no-interaction --prefer-dist --ansi $PACKAGES
 
       - name: Show resolved production versions
         run: composer show --direct --no-dev
