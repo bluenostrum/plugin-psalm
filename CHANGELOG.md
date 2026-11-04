@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-04
+
 ### Added
 
 - `composer psalm`, from a Composer plugin: it writes the repository's `var/psalm.xml` from the shared settings (`errorLevel="1"`, no baseline, no unused-code report, the cache in `var/psalm/`, `src/` and `tests/` analysed, `vendor/` ignored) and the settings under `extra.bluenostrum.psalm` in `composer.json`, and runs Psalm on it with `XDEBUG_MODE=off`. The command line is the package's, so nothing narrows the run; the root holds no tool file, and `.gitignore` needs no entry, since `var/` is ignored already. A repository deletes its `psalm.xml` and allows the plugin in `config.allow-plugins`.
@@ -14,3 +16,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The package owns the Psalm toolchain: it requires `vimeo/psalm` at `^7.0` and `psalm/plugin-phpunit` at `^0.21`, the release line for Psalm 7, so a repository requires neither itself. Repositories still on Psalm 6 do not use it.
 - The shared configuration loads the PHPUnit plugin in every project, since every repository with PHP code runs PHPUnit; `plugins` takes the project's other plugins and refuses the PHPUnit one.
 - `extra.bluenostrum.plugin` declares the command and the settings key to `bluenostrum/plugin-captainhook`, whose `verify` runs `composer psalm`.
+
+[Unreleased]: https://github.com/bluenostrum/plugin-psalm/compare/1.0.0...HEAD
+[1.0.0]: https://github.com/bluenostrum/plugin-psalm/releases/tag/1.0.0
