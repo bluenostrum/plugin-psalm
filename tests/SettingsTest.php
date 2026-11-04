@@ -4,15 +4,13 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Psalm\Tests;
 
-use Bluenostrum\Psalm\Exclusions;
-use Bluenostrum\Psalm\InvalidSettings;
-use Bluenostrum\Psalm\Project;
+use Bluenostrum\Composer\InvalidSettings;
+use Bluenostrum\Composer\Project;
 use Bluenostrum\Psalm\Settings;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
-use PHPUnit\Framework\Attributes\UsesClass;
 use PHPUnit\Framework\TestCase;
 use Psalm\Issue\MixedAssignment;
 use Psalm\PhpUnitPlugin\Plugin;
@@ -20,8 +18,6 @@ use Psalm\PhpUnitPlugin\Plugin;
 use function implode;
 
 #[CoversClass(Settings::class)]
-#[CoversClass(InvalidSettings::class)]
-#[UsesClass(Exclusions::class)]
 final class SettingsTest extends TestCase
 {
     private const string AT = 'extra.bluenostrum.psalm';

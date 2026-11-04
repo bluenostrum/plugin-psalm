@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Psalm;
 
+use Bluenostrum\Composer\InvalidSettings;
+use Bluenostrum\Composer\Problems;
+use Bluenostrum\Composer\Project;
+use Bluenostrum\Composer\SharedExclusions;
 use Psalm\Issue\CodeIssue;
 use Psalm\PhpUnitPlugin\Plugin as PhpUnitPlugin;
 use ReflectionClass;
@@ -12,7 +16,6 @@ use function array_any;
 use function array_filter;
 use function array_is_list;
 use function array_keys;
-use function array_pop;
 use function explode;
 use function file_exists;
 use function implode;
@@ -64,8 +67,10 @@ final class Settings
 
     private const string CLASS_NAME = '/^\\\\?[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$/D';
 
-    /** @var list<string> */
-    private array $problems = [];
+    /** How the refusal of the settings reads after the file. */
+    private const string FAULT = 'weakens the Psalm configuration';
+
+    private readonly Problems $problems;
 
     /** @var list<string> the analysed paths, relative to the root */
     private array $analysed = self::ANALYSED;
@@ -85,6 +90,7 @@ final class Settings
         public readonly array $plugins,
         private readonly Project $project,
     ) {
+        $this->problems = new Problems();
     }
 
     /**
@@ -100,32 +106,6 @@ final class Settings
         }
 
         return null;
-    }
-
-    /**
-     * One entry of a list of objects, with its allowed fields checked; null when it is no object.
-     *
-     * @param list<string> $fields
-     *
-     * @return array<mixed>|null
-     */
-    private function entry(string $at, mixed $entry, array $fields): array|null
-    {
-        if (! is_array($entry) || array_is_list($entry)) {
-            $this->problems[] = sprintf('%s must be an object of %s.', $at, $this->named($fields));
-
-            return null;
-        }
-
-        foreach (array_keys($entry) as $field) {
-            if (in_array($field, $fields, true)) {
-                continue;
-            }
-
-            $this->problems[] = sprintf('%s.%s is no setting: an entry holds %s.', $at, $field, $this->named($fields));
-        }
-
-        return $entry;
     }
 
     /**
@@ -159,12 +139,12 @@ final class Settings
     {
         $paths = [];
 
-        $entries = $this->list('ignoreFiles', $value);
+        $entries = $this->problems->list(self::AT . '.ignoreFiles', $value);
 
         foreach (array_keys($entries) as $index) {
             $at = sprintf('%s.ignoreFiles[%d]', self::AT, $index);
 
-            $entry = $this->entry($at, $entries[$index], ['paths', 'reason']);
+            $entry = $this->problems->entry($at, $entries[$index], ['paths', 'reason']);
 
             if ($entry === null) {
                 continue;
@@ -172,7 +152,7 @@ final class Settings
 
             $paths = [...$paths, ...$this->scoped($at, $entry['paths'] ?? null, 'ignore', [])];
 
-            $this->reason($at, $entry['reason'] ?? null, 'Psalm cannot analyse the code there', 'ignore');
+            $this->problems->reason($at, $entry['reason'] ?? null, 'Psalm cannot analyse the code there', 'ignore');
         }
 
         return $paths;
@@ -211,7 +191,7 @@ final class Settings
         $issue = $this->text($entry['issue'] ?? null);
 
         if ($issue === null) {
-            $this->problems[] = sprintf('%s.issue must name a Psalm issue type, such as MixedAssignment.', $at);
+            $this->problems->add(sprintf('%s.issue must name a Psalm issue type, such as MixedAssignment.', $at));
 
             return null;
         }
@@ -220,41 +200,9 @@ final class Settings
             return $issue;
         }
 
-        $this->problems[] = sprintf('%s.issue holds "%s", which is no Psalm issue type.', $at, $issue);
+        $this->problems->add(sprintf('%s.issue holds "%s", which is no Psalm issue type.', $at, $issue));
 
         return null;
-    }
-
-    /**
-     * The entries of a list setting; none, with a problem, when the setting is no list.
-     *
-     * @return array<int, mixed>
-     */
-    private function list(string $key, mixed $value): array
-    {
-        if ($value === null) {
-            return [];
-        }
-
-        if (is_array($value) && array_is_list($value)) {
-            return $value;
-        }
-
-        $this->problems[] = sprintf('%s.%s must be a list.', self::AT, $key);
-
-        return [];
-    }
-
-    /** @param list<string> $fields */
-    private function named(array $fields): string
-    {
-        $last = array_pop($fields);
-
-        if ($last === null) {
-            return '';
-        }
-
-        return $fields === [] ? $last : implode(', ', $fields) . ' and ' . $last;
     }
 
     /** @throws InvalidSettings */
@@ -262,33 +210,21 @@ final class Settings
     {
         $settings = new self([], [], [], [], [], $project);
 
-        $exclusions = Exclusions::of($project);
+        $parsed = $settings->parse($project->settings(self::KEY));
 
-        $parsed = $settings->parse($project->settings(), $exclusions->paths);
-
-        $problems = [...$settings->problems, ...$exclusions->problems];
+        $problems = $settings->problems->all();
 
         if ($problems !== []) {
-            throw InvalidSettings::of($project->file(), $problems);
+            throw InvalidSettings::of($project->file(), self::FAULT, $problems);
         }
 
         return $parsed;
     }
 
-    private function outside(string $at, string $path): string
-    {
-        return sprintf(
-            '%s holds "%s", which is no path inside the project: name one relative to the root, without "..".',
-            $at,
-            $path,
-        );
-    }
-
-    /** @param list<string> $excluded */
-    private function parse(mixed $settings, array $excluded): self
+    private function parse(mixed $settings): self
     {
         if ($settings !== null && (! is_array($settings) || ($settings !== [] && array_is_list($settings)))) {
-            $this->problems[] = sprintf('%s must be an object of %s.', self::AT, self::KEY_LIST);
+            $this->problems->add(sprintf('%s must be an object of %s.', self::AT, self::KEY_LIST));
 
             $settings = [];
         }
@@ -300,19 +236,29 @@ final class Settings
                 continue;
             }
 
-            $this->problems[] = sprintf('%s.%s is no setting: the settings are %s.', self::AT, $key, self::KEY_LIST);
+            $this->problems->add(sprintf('%s.%s is no setting: the settings are %s.', self::AT, $key, self::KEY_LIST));
         }
 
         $paths = $this->paths($settings['paths'] ?? null);
 
         $this->analysed = [...self::ANALYSED, ...$paths];
 
+        $ignoreFiles = $this->ignores($settings['ignoreFiles'] ?? null);
+
+        $suppress = $this->suppressions($settings['suppress'] ?? null);
+
+        $stubs = $this->stubs($settings['stubs'] ?? null);
+
+        $plugins = $this->plugins($settings['plugins'] ?? null);
+
+        $excluded = $this->excluded(SharedExclusions::paths($this->project, $this->problems));
+
         return new self(
             $paths,
-            [...$this->ignores($settings['ignoreFiles'] ?? null), ...$this->excluded($excluded)],
-            $this->suppressions($settings['suppress'] ?? null),
-            $this->stubs($settings['stubs'] ?? null),
-            $this->plugins($settings['plugins'] ?? null),
+            [...$ignoreFiles, ...$excluded],
+            $suppress,
+            $stubs,
+            $plugins,
             $this->project,
         );
     }
@@ -326,27 +272,27 @@ final class Settings
     {
         $paths = [];
 
-        foreach ($this->strings(self::AT, 'paths', $value, 'path') as $path) {
+        foreach ($this->problems->strings(self::AT, 'paths', $value, 'path') as $path) {
             $relative = Project::relative($path);
 
             if ($relative === null || $relative === '') {
-                $this->problems[] = $this->outside(self::AT . '.paths', $path);
+                $this->problems->outside(self::AT . '.paths', $path);
 
                 continue;
             }
 
             if (! file_exists($this->project->root . '/' . $relative)) {
-                $this->problems[] = sprintf('%s.paths holds "%s", which does not exist.', self::AT, $path);
+                $this->problems->add(sprintf('%s.paths holds "%s", which does not exist.', self::AT, $path));
 
                 continue;
             }
 
             if ($this->inside($relative) || in_array($relative, $paths, true)) {
-                $this->problems[] = sprintf(
+                $this->problems->add(sprintf(
                     '%s.paths holds "%s", which Psalm analyses already: remove it.',
                     self::AT,
                     $path,
-                );
+                ));
 
                 continue;
             }
@@ -366,19 +312,19 @@ final class Settings
     {
         $plugins = [];
 
-        foreach ($this->strings(self::AT, 'plugins', $value, 'plugin', 'class names') as $plugin) {
+        foreach ($this->problems->strings(self::AT, 'plugins', $value, 'plugin', 'class names') as $plugin) {
             if (preg_match(self::CLASS_NAME, $plugin) !== 1) {
-                $this->problems[] = sprintf('%s.plugins holds "%s", which is no class name.', self::AT, $plugin);
+                $this->problems->add(sprintf('%s.plugins holds "%s", which is no class name.', self::AT, $plugin));
 
                 continue;
             }
 
             if (strcasecmp(ltrim($plugin, '\\'), self::PHPUNIT) === 0) {
-                $this->problems[] = sprintf(
+                $this->problems->add(sprintf(
                     '%s.plugins holds "%s", which the shared configuration loads already: remove it.',
                     self::AT,
                     $plugin,
-                );
+                ));
 
                 continue;
             }
@@ -405,15 +351,6 @@ final class Settings
         return implode('/', $segments);
     }
 
-    private function reason(string $at, mixed $reason, string $why, string $what): void
-    {
-        if (is_string($reason) && trim($reason) !== '') {
-            return;
-        }
-
-        $this->problems[] = sprintf('%s.reason must say why %s: no %s goes without one.', $at, $why, $what);
-    }
-
     /**
      * The paths $what is scoped to, relative to the root: each strictly inside an analysed path
      * that exists, never covering one whole, but for the $wholes it may.
@@ -426,11 +363,11 @@ final class Settings
     {
         $paths = [];
 
-        foreach ($this->strings($at, 'paths', $value, 'path', required: true) as $path) {
+        foreach ($this->problems->strings($at, 'paths', $value, 'path', required: true) as $path) {
             $relative = Project::relative($path);
 
             if ($relative === null || $relative === '') {
-                $this->problems[] = $this->outside($at . '.paths', $path);
+                $this->problems->outside($at . '.paths', $path);
 
                 continue;
             }
@@ -438,7 +375,7 @@ final class Settings
             $problem = $this->scopeProblem($at, $path, $relative, $what, $wholes);
 
             if ($problem !== null) {
-                $this->problems[] = $problem;
+                $this->problems->add($problem);
 
                 continue;
             }
@@ -509,47 +446,6 @@ final class Settings
     }
 
     /**
-     * The non-empty strings a field lists; none when the field is left out and not required, or
-     * with a problem when it holds anything else.
-     *
-     * @return list<string>
-     */
-    private function strings(
-        string $at,
-        string $field,
-        mixed $value,
-        string $item,
-        string $items = '',
-        bool $required = false,
-    ): array {
-        if ($value === null && ! $required) {
-            return [];
-        }
-
-        if (! is_array($value) || ! array_is_list($value) || $value === []) {
-            $this->problems[] = sprintf('%s.%s must list at least one %s.', $at, $field, $item);
-
-            return [];
-        }
-
-        $strings = [];
-
-        foreach ($value as $entry) {
-            if (! is_string($entry) || trim($entry) === '') {
-                $plural = $items === '' ? $item . 's' : $items;
-
-                $this->problems[] = sprintf('%s.%s must hold %s only.', $at, $field, $plural);
-
-                return [];
-            }
-
-            $strings[] = $entry;
-        }
-
-        return $strings;
-    }
-
-    /**
      * One stub file, relative to the root; null, with a problem, when it is outside the project or
      * missing.
      */
@@ -558,7 +454,7 @@ final class Settings
         $relative = Project::relative($path);
 
         if ($relative === null || $relative === '') {
-            $this->problems[] = $this->outside($at, $path);
+            $this->problems->outside($at, $path);
 
             return null;
         }
@@ -567,7 +463,7 @@ final class Settings
             return $relative;
         }
 
-        $this->problems[] = sprintf('%s holds "%s", which does not exist.', $at, $path);
+        $this->problems->add(sprintf('%s holds "%s", which does not exist.', $at, $path));
 
         return null;
     }
@@ -586,11 +482,11 @@ final class Settings
         }
 
         $entry = is_array($value) && ! array_is_list($value)
-            ? $this->entry($at, $value, ['path', 'preloadClasses'])
+            ? $this->problems->entry($at, $value, ['path', 'preloadClasses'])
             : null;
 
         if ($entry === null) {
-            $this->problems[] = sprintf('%s must be a path, or an object of path and preloadClasses.', $at);
+            $this->problems->add(sprintf('%s must be a path, or an object of path and preloadClasses.', $at));
 
             return null;
         }
@@ -598,13 +494,13 @@ final class Settings
         $preload = $this->flag($entry['preloadClasses'] ?? false);
 
         if ($preload === null) {
-            $this->problems[] = sprintf('%s.preloadClasses must be true or false.', $at);
+            $this->problems->add(sprintf('%s.preloadClasses must be true or false.', $at));
         }
 
         $text = $this->text($entry['path'] ?? null);
 
         if ($text === null) {
-            $this->problems[] = sprintf('%s.path must name the stub file.', $at);
+            $this->problems->add(sprintf('%s.path must name the stub file.', $at));
         }
 
         $path = $text === null ? null : $this->stub($at . '.path', $text);
@@ -624,7 +520,7 @@ final class Settings
         }
 
         if (! is_array($value) || ! array_is_list($value) || $value === []) {
-            $this->problems[] = sprintf('%s.stubs must list at least one stub.', self::AT);
+            $this->problems->add(sprintf('%s.stubs must list at least one stub.', self::AT));
 
             return [];
         }
@@ -654,12 +550,12 @@ final class Settings
     {
         $suppress = [];
 
-        $entries = $this->list('suppress', $value);
+        $entries = $this->problems->list(self::AT . '.suppress', $value);
 
         foreach (array_keys($entries) as $index) {
             $at = sprintf('%s.suppress[%d]', self::AT, $index);
 
-            $entry = $this->entry($at, $entries[$index], ['issue', 'paths', 'reason']);
+            $entry = $this->problems->entry($at, $entries[$index], ['issue', 'paths', 'reason']);
 
             if ($entry === null) {
                 continue;
@@ -669,7 +565,7 @@ final class Settings
 
             $paths = $this->scoped($at, $entry['paths'] ?? null, 'suppression', self::SUPPRESSIBLE);
 
-            $this->reason($at, $entry['reason'] ?? null, 'the issue cannot be fixed there', 'suppression');
+            $this->problems->reason($at, $entry['reason'] ?? null, 'the issue cannot be fixed there', 'suppression');
 
             if ($issue === null || $paths === []) {
                 continue;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Psalm\Composer;
 
+use Bluenostrum\Composer\Project;
 use Bluenostrum\Psalm\Configuration;
-use Bluenostrum\Psalm\Project;
 use Composer\Command\BaseCommand;
 use Composer\Util\Platform;
 use Composer\Util\ProcessExecutor;

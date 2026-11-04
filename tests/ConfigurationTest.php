@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Bluenostrum\Psalm\Tests;
 
+use Bluenostrum\Composer\InvalidSettings;
+use Bluenostrum\Composer\Project;
 use Bluenostrum\Psalm\Configuration;
-use Bluenostrum\Psalm\InvalidSettings;
-use Bluenostrum\Psalm\Project;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
