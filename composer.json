@@ -13,7 +13,8 @@
         "php": "^8.5.12",
         "ext-dom": "*",
         "composer-plugin-api": "^2.6",
-        "vimeo/psalm": "^6.20.5 || ^7.0"
+        "psalm/plugin-phpunit": "^0.21",
+        "vimeo/psalm": "^7.0"
     },
     "require-dev": {
         "bluenostrum/plugin-captainhook": "^2.0",

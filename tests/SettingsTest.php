@@ -13,6 +13,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
 use Psalm\Issue\MixedAssignment;
+use Psalm\PhpUnitPlugin\Plugin;
 
 use function implode;
 
@@ -34,6 +35,8 @@ final class SettingsTest extends TestCase
         . ' without one.';
 
     private const string STUB_SHAPE = ' must be a path, or an object of path and preloadClasses.';
+
+    private const string LOADED = ', which the shared configuration loads already: remove it.';
 
     /**
      * A project with src/, tests/, bin/ and resources/migrations/, a docs/ directory and the srcs/
@@ -172,6 +175,29 @@ final class SettingsTest extends TestCase
                 self::AT . '.plugins holds "Acme\\", which is no class name.',
                 self::AT . '.plugins holds "Acme\\\\Plugin", which is no class name.',
                 self::AT . '.plugins holds " Acme", which is no class name.',
+            ],
+        ];
+
+        yield 'plugins naming the PHPUnit plugin the shared configuration loads' => [
+            [
+                'plugins' => [
+                    'Acme\\Plugin',
+                    Plugin::class,
+                    '\\psalm\\phpunitplugin\\plugin',
+                    'Psalm\\PhpUnitPlugin\\Plugins',
+                ],
+            ],
+            [
+                self::AT . '.plugins holds "Psalm\\PhpUnitPlugin\\Plugin"' . self::LOADED,
+                self::AT . '.plugins holds "\\psalm\\phpunitplugin\\plugin"' . self::LOADED,
+            ],
+        ];
+
+        yield 'plugins naming the PHPUnit plugin besides another refusal' => [
+            ['plugins' => [Plugin::class, 'Acme Plugin']],
+            [
+                self::AT . '.plugins holds "Psalm\\PhpUnitPlugin\\Plugin"' . self::LOADED,
+                self::AT . '.plugins holds "Acme Plugin", which is no class name.',
             ],
         ];
 

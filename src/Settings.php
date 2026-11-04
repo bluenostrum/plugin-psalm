@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Bluenostrum\Psalm;
 
 use Psalm\Issue\CodeIssue;
+use Psalm\PhpUnitPlugin\Plugin as PhpUnitPlugin;
 use ReflectionClass;
 
 use function array_any;
@@ -20,9 +21,11 @@ use function is_bool;
 use function is_file;
 use function is_string;
 use function is_subclass_of;
+use function ltrim;
 use function preg_match;
 use function sprintf;
 use function str_starts_with;
+use function strcasecmp;
 use function strpbrk;
 use function trim;
 
@@ -38,6 +41,9 @@ use function trim;
 final class Settings
 {
     public const string KEY = 'psalm';
+
+    /** The Psalm plugin the shared configuration loads in every project, which requires PHPUnit. */
+    public const string PHPUNIT = PhpUnitPlugin::class;
 
     private const string AT = 'extra.bluenostrum.' . self::KEY;
 
@@ -340,6 +346,16 @@ final class Settings
         foreach ($this->strings(self::AT, 'plugins', $value, 'plugin', 'class names') as $plugin) {
             if (preg_match(self::CLASS_NAME, $plugin) !== 1) {
                 $this->problems[] = sprintf('%s.plugins holds "%s", which is no class name.', self::AT, $plugin);
+
+                continue;
+            }
+
+            if (strcasecmp(ltrim($plugin, '\\'), self::PHPUNIT) === 0) {
+                $this->problems[] = sprintf(
+                    '%s.plugins holds "%s", which the shared configuration loads already: remove it.',
+                    self::AT,
+                    $plugin,
+                );
 
                 continue;
             }

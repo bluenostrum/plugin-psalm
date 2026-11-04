@@ -24,6 +24,11 @@ final class ConfigurationTest extends TestCase
         . ' cacheDirectory="var/psalm"'
         . " xsi:schemaLocation=\"https://getpsalm.org/schema/config vendor/vimeo/psalm/config.xsd\">\n";
 
+    /** The plugins element the shared configuration writes in every project. */
+    private const string PHPUNIT = "  <plugins>\n"
+        . "    <pluginClass class=\"Psalm\\PhpUnitPlugin\\Plugin\"/>\n"
+        . "  </plugins>\n";
+
     /** A project with the files the settings below name, and the settings in its composer.json. */
     private function project(mixed $settings, string ...$files): TemporaryProject
     {
@@ -52,6 +57,7 @@ final class ConfigurationTest extends TestCase
             . "      <directory name=\"vendor\"/>\n"
             . "    </ignoreFiles>\n"
             . "  </projectFiles>\n"
+            . self::PHPUNIT
             . "</psalm>\n",
             Configuration::for(Project::at($project->root)),
         );
@@ -102,6 +108,7 @@ final class ConfigurationTest extends TestCase
             . "    <file name=\"resources/stubs/php85.php\" preloadClasses=\"true\"/>\n"
             . "  </stubs>\n"
             . "  <plugins>\n"
+            . "    <pluginClass class=\"Psalm\\PhpUnitPlugin\\Plugin\"/>\n"
             . "    <pluginClass class=\"Acme\\Psalm\\Plugin\"/>\n"
             . "    <pluginClass class=\"Acme\\Plugin\"/>\n"
             . "  </plugins>\n"
@@ -137,6 +144,7 @@ final class ConfigurationTest extends TestCase
             . "      <directory name=\"vendor\"/>\n"
             . "    </ignoreFiles>\n"
             . "  </projectFiles>\n"
+            . self::PHPUNIT
             . "</psalm>\n",
             Configuration::for(Project::at($project->root)),
         );

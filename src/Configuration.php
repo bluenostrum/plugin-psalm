@@ -145,16 +145,12 @@ final readonly class Configuration
         );
     }
 
-    /** <plugins> with a pluginClass per plugin. */
+    /** <plugins>: the PHPUnit plugin every project loads, then a pluginClass per plugin the settings add. */
     private static function plugins(DOMDocument $document, DOMElement $psalm, Settings $settings): void
     {
-        if ($settings->plugins === []) {
-            return;
-        }
-
         $plugins = self::element($document, 'plugins');
 
-        foreach ($settings->plugins as $plugin) {
+        foreach ([Settings::PHPUNIT, ...$settings->plugins] as $plugin) {
             $plugins->appendChild(self::element($document, 'pluginClass', ['class' => $plugin]));
         }
 

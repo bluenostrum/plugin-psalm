@@ -21,9 +21,11 @@ composer require --dev bluenostrum/plugin-psalm
 
 The package is a Composer plugin; allow it in `config.allow-plugins`, and delete the repository's
 `psalm.xml` and its `psalm` script, which the command replaces. Nothing else changes: the command
-writes its file under `var/`, which every bluenostrum repository ignores already. The package
-requires `vimeo/psalm` at `^6.20.5 || ^7.0`; a repository that must stay on Psalm 6 keeps its own
-`vimeo/psalm` constraint in `require-dev`.
+writes its file under `var/`, which every bluenostrum repository ignores already.
+
+The package owns the Psalm toolchain: it requires Psalm 7 (`vimeo/psalm` `^7.0`) and the PHPUnit
+plugin (`psalm/plugin-phpunit` `^0.21`), so a repository requires neither itself and drops both
+from its `require-dev`. A repository still on Psalm 6 cannot install it.
 
 ```json
 "config": {
@@ -46,7 +48,8 @@ generated file lives under `var/` and is rewritten on every run, so do not edit 
 editor's Psalm integration at `var/psalm.xml`, after one run of the command.
 
 The shared settings: `errorLevel="1"`, no baseline, `findUnusedCode` and `findUnusedBaselineRecord`
-off, the cache in `var/psalm/`, `src/` and `tests/` analysed where they exist and `vendor/` ignored.
+off, the cache in `var/psalm/`, `src/` and `tests/` analysed where they exist, `vendor/` ignored,
+and the PHPUnit plugin loaded, since every repository with PHP code runs PHPUnit.
 The file sets `resolveFromConfigFile="false"`, so Psalm resolves every path against the root it
 runs from, and the paths read as the settings give them.
 
@@ -76,7 +79,7 @@ What a project adds goes under `extra.bluenostrum.psalm` in `composer.json`:
                 "resources/stubs/symfony.php",
                 {"path": "resources/stubs/php85.php", "preloadClasses": true}
             ],
-            "plugins": ["Psalm\\PhpUnitPlugin\\Plugin"]
+            "plugins": ["Acme\\Psalm\\Plugin"]
         }
     }
 }
@@ -88,7 +91,7 @@ What a project adds goes under `extra.bluenostrum.psalm` in `composer.json`:
 | `ignoreFiles` | Files Psalm leaves alone, each the `paths` and the `reason` it cannot analyse the code there; a path or pattern starts strictly inside an analysed path (`tests/Fixture`, not `tests` or `tests/*`) |
 | `suppress` | Suppressions, each a Psalm `issue` type, the `paths` it is scoped to and the `reason` the issue cannot be fixed there; a path may cover all of `tests`, never all of `src` or of a path the settings add |
 | `stubs` | Stub files, each a path or an object of the `path` and `preloadClasses`; each must exist |
-| `plugins` | Psalm plugin classes, added to `<plugins>` |
+| `plugins` | Psalm plugin classes the project adds to `<plugins>`, besides the PHPUnit plugin the shared configuration loads |
 
 The command refuses, with every problem at once, settings that would weaken the shared
 configuration, and writes nothing:
@@ -98,7 +101,8 @@ configuration, and writes nothing:
 - A path that is absolute, climbs out with `..`, does not exist, lies in no analysed path or
   covers one whole; a pattern that starts at all of one (`src/*`) or matches the whole project
   (`*.php`).
-- A plugin that is no class name; a stub that is no existing file.
+- A plugin that is no class name, or the PHPUnit plugin, which the shared configuration loads
+  already; a stub that is no existing file.
 - A field or setting it does not know, so the error level, a baseline or a suppression everywhere
   cannot be set at all.
 
