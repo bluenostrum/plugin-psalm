@@ -229,6 +229,7 @@ final class Settings
             $settings = [];
         }
 
+        /** @var array<array-key, mixed> $settings */
         $settings = is_array($settings) ? $settings : [];
 
         foreach (array_keys($settings) as $key) {
@@ -236,7 +237,9 @@ final class Settings
                 continue;
             }
 
-            $this->problems->add(sprintf('%s.%s is no setting: the settings are %s.', self::AT, $key, self::KEY_LIST));
+            $this->problems->add(
+                sprintf('%s.%s is no setting: the settings are %s.', self::AT, (string) $key, self::KEY_LIST),
+            );
         }
 
         $paths = $this->paths($settings['paths'] ?? null);
