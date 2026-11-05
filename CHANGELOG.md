@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.2] - 2026-11-05
+
 ### Changed
 
 - The package requires `bluenostrum/plugin-composer` and reads the project through it: `composer.json`, the settings problems and `extra.bluenostrum.exclude` come from the one copy every tool plugin shares, in place of this package's own `Project`, `InvalidSettings` and `Exclusions`. Every message stays as it was.
@@ -27,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The shared configuration loads the PHPUnit plugin in every project, since every repository with PHP code runs PHPUnit; `plugins` takes the project's other plugins and refuses the PHPUnit one.
 - `extra.bluenostrum.plugin` declares the command and the settings key to `bluenostrum/plugin-captainhook`, whose `verify` runs `composer psalm`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-psalm/compare/1.1.0...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-psalm/compare/1.1.2...HEAD
+[1.1.2]: https://github.com/bluenostrum/plugin-psalm/compare/1.1.1...1.1.2
 [1.1.0]: https://github.com/bluenostrum/plugin-psalm/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/bluenostrum/plugin-psalm/releases/tag/1.0.0
