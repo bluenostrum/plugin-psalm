@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## Overview
 
-This is the shared Psalm package (`bluenostrum/plugin-psalm`): a Composer plugin providing `composer psalm`, which writes a repository's `var/psalm.xml` from the shared settings and the repository's settings in `composer.json` and runs Psalm on it. It owns the Psalm toolchain, Psalm 7 (`vimeo/psalm` `^7.0`) and the PHPUnit plugin (`psalm/plugin-phpunit` `^0.21`), so its consumers, the bluenostrum plugin repositories, require neither; framework and the applications stay on Psalm 6 with their own `psalm.xml` and do not install it. Its one runtime bluenostrum dependency is `bluenostrum/plugin-composer`, the reading of a project every tool plugin shares (`Project`, `Problems`, `InvalidSettings`, `SharedExclusions`). `README.md` documents the consumer side and the settings.
+This is the shared Psalm package (`bluenostrum/plugin-psalm`): a Composer plugin providing `composer psalm`, which writes a repository's `var/psalm.xml` from the shared settings and the repository's settings in `composer.json` and runs Psalm on it. It owns the Psalm toolchain, Psalm 7 (`vimeo/psalm` `^7.0`) and the PHPUnit plugin (`psalm/plugin-phpunit` `^0.21`), so its consumers require neither: every bluenostrum repository requires it as a dev dependency, the plugin repositories as well as framework and the applications (api-utility, api-platform), and runs Psalm 7 through `composer psalm`, with no `psalm.xml` of its own. Its one runtime bluenostrum dependency is `bluenostrum/plugin-composer`, the reading of a project every tool plugin shares (`Project`, `Problems`, `InvalidSettings`, `SharedExclusions`). `README.md` documents the consumer side and the settings.
 
 ## Commands
 
@@ -12,7 +12,7 @@ Every tool runs as a Composer command a sibling bluenostrum plugin provides, eac
 
 The tools read this repository's additions from `extra.bluenostrum` in `composer.json` (`phpunit.ini`); the sibling plugins write their files under `var/` on every run, so the root holds no tool file. The pipelines and the git hooks come from `bluenostrum/plugin-captainhook`; `extra.bluenostrum.captainhook.verify` adds `composer psalm`, the own script, to `verify`.
 
-Until the sibling plugins are tagged 2.0.0, `composer.json` cannot resolve them and the repository has no `composer.lock`: install and validate through a manifest under the ignored `var/dev/` (`COMPOSER=var/dev/composer.json composer update`, then every command with that variable set), which takes the siblings from exports of their branches.
+The sibling plugins resolve from their tags like any other dependency, pinned in the committed `composer.lock`, so `composer install` is all a checkout needs.
 
 | Command | Runs | Use |
 |---|---|---|
