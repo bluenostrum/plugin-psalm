@@ -14,8 +14,8 @@
         "ext-dom": "*",
         "composer-plugin-api": "^2.6",
         "bluenostrum/plugin-composer": "^1.1.0",
-        "psalm/plugin-phpunit": "^0.21",
-        "vimeo/psalm": "^7.0.3"
+        "psalm/plugin-phpunit": "^0.21.1",
+        "vimeo/psalm": "^7.3.1"
     },
     "require-dev": {
         "bluenostrum/plugin-captainhook": "^2.3.0",
@@ -25,10 +25,10 @@
         "bluenostrum/plugin-phpstan": "^2.5.0",
         "bluenostrum/plugin-phpunit": "^1.1.1",
         "bluenostrum/plugin-rector": "^2.2.1",
-        "composer/composer": "^2.10",
-        "php-parallel-lint/php-parallel-lint": "^1.4",
+        "composer/composer": "^2.11.2",
+        "php-parallel-lint/php-parallel-lint": "^1.4.0",
         "roave/security-advisories": "dev-latest",
-        "symfony/process": "^8.1"
+        "symfony/process": "^8.1.10"
     },
     "repositories": [
         {
