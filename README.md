@@ -49,6 +49,10 @@ command line is the project's, so nothing narrows the run. The root holds no too
 generated file lives under `var/` and is rewritten on every run, so do not edit it; point an
 editor's Psalm integration at `var/psalm.xml`, after one run of the command.
 
+The command takes an optional `ProcessExecutor`, which runs Psalm; without one, as Composer creates
+it, Composer's own runs it on the terminal. A test runs the command in process with one that
+captures Psalm's output, since coverage follows no child process.
+
 The shared settings: `errorLevel="1"`, no baseline, `findUnusedCode` and `findUnusedBaselineRecord`
 off, the cache in `var/psalm/`, `src/` and `tests/` analysed where they exist, `vendor/` ignored,
 and the PHPUnit plugin loaded, since every repository with PHP code runs PHPUnit.

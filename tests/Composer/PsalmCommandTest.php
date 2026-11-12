@@ -6,13 +6,19 @@ namespace Bluenostrum\Psalm\Tests\Composer;
 
 use Bluenostrum\Psalm\Composer\PsalmCommand;
 use Bluenostrum\Psalm\Tests\TemporaryProject;
+use Composer\Console\Application;
+use Composer\Factory;
+use Composer\IO\BufferIO;
+use Composer\Util\Platform;
 use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
-use Symfony\Component\Process\Process;
+use Symfony\Component\Console\Tester\CommandTester;
 
+use function chdir;
 use function dirname;
+use function getcwd;
 use function sprintf;
 use function symlink;
 
@@ -20,8 +26,8 @@ use const PHP_BINARY;
 
 /**
  * Each test lays a project out the way a consumer installs the package, borrowing this
- * repository's vendor/bin and autoloader, and runs the command from its root through
- * tests/Composer/run.php, as "composer psalm" runs it.
+ * repository's vendor/bin and autoloader, and runs the command in this process from its root, as
+ * "composer psalm" runs it, and Psalm with it in a child process.
  */
 #[CoversClass(PsalmCommand::class)]
 final class PsalmCommandTest extends TestCase
@@ -62,18 +68,42 @@ final class PsalmCommandTest extends TestCase
         return $project;
     }
 
-    private function psalm(TemporaryProject $project): Process
+    /**
+     * Runs the command from the project's root in this process, as Composer would with the plugin
+     * installed, Psalm's output captured, and XDEBUG_MODE unset before it, so only the command sets
+     * it, and restored after it.
+     */
+    private function psalm(TemporaryProject $project): Ran
     {
-        $process = new Process(
-            [PHP_BINARY, __DIR__ . '/run.php', 'psalm', '--no-ansi'],
-            $project->root,
-            ['COMPOSER' => false, 'XDEBUG_MODE' => 'off'],
-            timeout: null,
-        );
+        $executor = new CapturingExecutor();
 
-        $process->run();
+        $command = new PsalmCommand($executor);
 
-        return $process;
+        $io = new BufferIO();
+
+        $command->setApplication(new Application());
+
+        $command->setIO($io);
+
+        $command->setComposer(Factory::create($io, $project->root . '/composer.json', true, true));
+
+        $directory = getcwd();
+
+        $mode = Platform::getEnv('XDEBUG_MODE');
+
+        Platform::clearEnv('XDEBUG_MODE');
+
+        chdir($project->root);
+
+        try {
+            $status = new CommandTester($command)->execute([]);
+        } finally {
+            chdir($directory === false ? '/' : $directory);
+
+            $mode === false ? Platform::clearEnv('XDEBUG_MODE') : Platform::putEnv('XDEBUG_MODE', $mode);
+        }
+
+        return new Ran($status, $executor->runs, $executor->output, $io->getOutput());
     }
 
     #[TestDox('passes a project whose settings suppress the issue for the file, and leaves var/psalm.xml in place')]
@@ -83,9 +113,23 @@ final class PsalmCommandTest extends TestCase
             'suppress' => [['issue' => 'MissingConstructor', 'paths' => ['src/A.php'], 'reason' => 'Kept.']],
         ]);
 
-        $process = $this->psalm($project);
+        $ran = $this->psalm($project);
 
-        Assert::assertSame(0, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
+        Assert::assertSame(0, $ran->status, $ran->psalm . $ran->messages);
+
+        Assert::assertSame(
+            [
+                [
+                    'command' => [PHP_BINARY, $project->root . '/vendor/bin/psalm', '--config', 'var/psalm.xml'],
+                    'XDEBUG_MODE' => 'off',
+                ],
+            ],
+            $ran->runs,
+        );
+
+        Assert::assertStringContainsString('No errors found!', $ran->psalm);
+
+        Assert::assertSame('', $ran->messages);
 
         Assert::assertFileExists($project->root . '/var/psalm.xml');
     }
@@ -97,16 +141,18 @@ final class PsalmCommandTest extends TestCase
             'suppress' => [['issue' => 'MissingConstructor', 'paths' => ['src'], 'reason' => 'All of it.']],
         ]);
 
-        $process = $this->psalm($project);
+        $ran = $this->psalm($project);
 
-        Assert::assertSame(2, $process->getExitCode());
+        Assert::assertSame(2, $ran->status);
 
         Assert::assertSame(
             $project->root . "/composer.json weakens the Psalm configuration:\n"
             . '- extra.bluenostrum.psalm.suppress[0].paths holds "src", which covers all of src/: name the files or'
             . " directories inside it that need the suppression.\n",
-            $process->getErrorOutput(),
+            $ran->messages,
         );
+
+        Assert::assertSame([], $ran->runs);
 
         Assert::assertFileDoesNotExist($project->root . '/var/psalm.xml');
     }
@@ -114,13 +160,11 @@ final class PsalmCommandTest extends TestCase
     #[TestDox('reports the issues Psalm finds at level 1')]
     public function testReportsTheIssues(): void
     {
-        $project = $this->project();
+        $ran = $this->psalm($this->project());
 
-        $process = $this->psalm($project);
+        Assert::assertSame(2, $ran->status, $ran->psalm . $ran->messages);
 
-        Assert::assertSame(2, $process->getExitCode(), $process->getOutput() . $process->getErrorOutput());
-
-        Assert::assertStringContainsString('MissingConstructor', $process->getOutput());
+        Assert::assertStringContainsString('MissingConstructor', $ran->psalm);
     }
 
     #[TestDox('fails naming the missing executable when Psalm is not installed')]
@@ -128,14 +172,16 @@ final class PsalmCommandTest extends TestCase
     {
         $project = $this->project(psalmInstalled: false);
 
-        $process = $this->psalm($project);
+        $ran = $this->psalm($project);
 
-        Assert::assertSame(1, $process->getExitCode());
+        Assert::assertSame(1, $ran->status);
 
-        Assert::assertStringContainsString(
-            'vendor/bin/psalm is missing: run composer install.',
-            $process->getErrorOutput(),
+        Assert::assertSame(
+            $project->root . "/vendor/bin/psalm is missing: run composer install.\n",
+            $ran->messages,
         );
+
+        Assert::assertSame([], $ran->runs);
 
         Assert::assertFileExists($project->root . '/var/psalm.xml');
     }

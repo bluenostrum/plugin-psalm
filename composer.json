@@ -28,7 +28,7 @@
         "composer/composer": "^2.11.2",
         "php-parallel-lint/php-parallel-lint": "^1.4.0",
         "roave/security-advisories": "dev-latest",
-        "symfony/process": "^8.1.10"
+        "symfony/console": "^8.1.11"
     },
     "repositories": [
         {

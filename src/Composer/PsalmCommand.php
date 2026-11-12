@@ -35,6 +35,12 @@ use const PHP_BINARY;
 )]
 final class PsalmCommand extends BaseCommand
 {
+    /** @param ProcessExecutor|null $executor What runs Psalm; Composer's own, writing to the IO, when null. */
+    public function __construct(private readonly ProcessExecutor|null $executor = null)
+    {
+        parent::__construct();
+    }
+
     /** The Psalm executable under Composer's bin directory. */
     private function binary(mixed $binDir): string
     {
@@ -64,7 +70,7 @@ final class PsalmCommand extends BaseCommand
 
         Platform::putEnv('XDEBUG_MODE', 'off');
 
-        return new ProcessExecutor($this->getIO())->executeTty([
+        return ($this->executor ?? new ProcessExecutor($this->getIO()))->executeTty([
             PHP_BINARY,
             $psalm,
             '--config',
