@@ -11,8 +11,15 @@ use PHPUnit\Framework\Assert;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 use function file_get_contents;
+use function mkdir;
+use function restore_error_handler;
+use function set_error_handler;
+use function sprintf;
+
+use const E_WARNING;
 
 #[CoversClass(Configuration::class)]
 final class ConfigurationTest extends TestCase
@@ -185,6 +192,29 @@ final class ConfigurationTest extends TestCase
             . "</psalm>\n",
             Configuration::for(Project::at($project->root)),
         );
+    }
+
+    #[TestDox('write() fails naming the file it cannot write')]
+    public function testRefusesAnUnwritableFile(): void
+    {
+        $project = $this->project(null, 'src/A.php');
+
+        mkdir($project->root . '/var/psalm.xml', recursive: true);
+
+        set_error_handler(static fn (): bool => true, E_WARNING);
+
+        try {
+            Configuration::write(Project::at($project->root));
+
+            Assert::fail('No exception was thrown.');
+        } catch (RuntimeException $runtimeException) {
+            Assert::assertSame(
+                sprintf('Could not write %s/var/psalm.xml.', $project->root),
+                $runtimeException->getMessage(),
+            );
+        } finally {
+            restore_error_handler();
+        }
     }
 
     #[TestDox('Weakened settings are refused before anything is written')]
