@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `var/psalm.xml` sets `loadLibraryPlugins="false"`, so Psalm 7.11 no longer enables a bundled plugin of its own for each library `composer.json` requires: the Doctrine plugin, enabled for `doctrine/orm` or `doctrine/dbal`, reads DBAL 4 and ORM 3 calls against older stubs and reports errors in correct code. A project that wants a bundled plugin lists it under `plugins`.
+
 ## [1.2.0] - 2026-11-19
 
 ### Added

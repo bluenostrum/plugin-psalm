@@ -54,8 +54,11 @@ it, Composer's own runs it on the terminal. A test runs the command in process w
 captures Psalm's output, since coverage follows no child process.
 
 The shared settings: `errorLevel="1"`, no baseline, `findUnusedCode` and `findUnusedBaselineRecord`
-off, the cache in `var/psalm/`, `src/` and `tests/` analysed where they exist, `vendor/` ignored,
-and the PHPUnit plugin loaded, since every repository with PHP code runs PHPUnit.
+off, `loadLibraryPlugins` off, the cache in `var/psalm/`, `src/` and `tests/` analysed where they
+exist, `vendor/` ignored, and the PHPUnit plugin loaded, since every repository with PHP code runs
+PHPUnit. Psalm 7.11 would otherwise enable a bundled plugin for each library `composer.json`
+requires, such as the Doctrine plugin for `doctrine/orm`, whose stubs predate DBAL 4; a project
+that wants one lists it under `plugins`.
 The file sets `resolveFromConfigFile="false"`, so Psalm resolves every path against the root it
 runs from, and the paths read as the settings give them.
 

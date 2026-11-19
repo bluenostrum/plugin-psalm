@@ -23,7 +23,8 @@ use function sprintf;
 
 /**
  * The psalm.xml a project runs Psalm with, generated from its composer.json: the shared settings
- * (error level 1, no baseline, no unused-code report, the cache under var/psalm), src/ and tests/
+ * (error level 1, no baseline, no unused-code report, no plugin Psalm enables on its own for a
+ * library composer.json requires, the cache under var/psalm), src/ and tests/
  * with the paths the settings add, vendor/ and the settings' files ignored, the stubs the installed
  * bluenostrum packages declare, and the settings' stubs, plugins and scoped suppressions. Written
  * under var/ on every run, so the root stays clean; var/ is ignored by git in every bluenostrum
@@ -54,6 +55,7 @@ final readonly class Configuration
         'resolveFromConfigFile' => 'false',
         'findUnusedCode' => 'false',
         'findUnusedBaselineRecord' => 'false',
+        'loadLibraryPlugins' => 'false',
         'cacheDirectory' => 'var/psalm',
     ];
 
