@@ -11,6 +11,7 @@ use Bluenostrum\Composer\SharedExclusions;
 use Psalm\Issue\CodeIssue;
 use Psalm\PhpUnitPlugin\Plugin as PhpUnitPlugin;
 use ReflectionClass;
+use RuntimeException;
 
 use function array_any;
 use function array_filter;
@@ -74,6 +75,9 @@ final class Settings
 
     /** @var list<string> the analysed paths, relative to the root */
     private array $analysed = self::ANALYSED;
+
+    /** @var array<string, string> the stubs the installed packages declare, keyed to each package */
+    private array $declared = [];
 
     /**
      * @param list<string>                                    $paths
@@ -205,7 +209,7 @@ final class Settings
         return null;
     }
 
-    /** @throws InvalidSettings */
+    /** @throws InvalidSettings|RuntimeException */
     public static function of(Project $project): self
     {
         $settings = new self([], [], [], [], [], $project);
@@ -449,8 +453,8 @@ final class Settings
     }
 
     /**
-     * One stub file, relative to the root; null, with a problem, when it is outside the project or
-     * missing.
+     * One stub file, relative to the root; null, with a problem, when it is outside the project,
+     * missing, or one an installed package declares.
      */
     private function stub(string $at, string $path): string|null
     {
@@ -462,11 +466,13 @@ final class Settings
             return null;
         }
 
-        if (is_file($this->project->root . '/' . $relative)) {
+        $problem = $this->stubProblem($at, $path, $relative);
+
+        if ($problem === null) {
             return $relative;
         }
 
-        $this->problems->add(sprintf('%s holds "%s", which does not exist.', $at, $path));
+        $this->problems->add($problem);
 
         return null;
     }
@@ -512,9 +518,33 @@ final class Settings
     }
 
     /**
-     * The stub files, each a path, or an object of the path and whether Psalm preloads its classes.
+     * Why $path, $relative to the root, is no stub to list: missing, or declared by an installed
+     * package; null when it is one.
+     */
+    private function stubProblem(string $at, string $path, string $relative): string|null
+    {
+        if (! is_file($this->project->root . '/' . $relative)) {
+            return sprintf('%s holds "%s", which does not exist.', $at, $path);
+        }
+
+        $package = $this->declared[$relative] ?? null;
+
+        return $package === null ? null : sprintf(
+            '%s holds "%s", which %s declares under extra.psalm.stubs and composer psalm loads on its own:'
+            . ' remove it.',
+            $at,
+            $path,
+            $package,
+        );
+    }
+
+    /**
+     * The stub files, each a path, or an object of the path and whether Psalm preloads its classes;
+     * never one an installed package declares, which the configuration loads on its own.
      *
      * @return list<array{path: string, preloadClasses: bool}>
+     *
+     * @throws RuntimeException When the installed packages cannot be read.
      */
     private function stubs(mixed $value): array
     {
@@ -527,6 +557,8 @@ final class Settings
 
             return [];
         }
+
+        $this->declared = PackageStubs::of($this->project);
 
         $stubs = [];
 

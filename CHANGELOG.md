@@ -7,7 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Package stubs: `composer psalm` loads the Psalm stubs every installed `bluenostrum/*` package lists under `extra.psalm.stubs` in its `composer.json`, each a file relative to the package, before the project's own `stubs`, so a project need not register a package's stubs itself. It refuses a declared stub that is no file inside the package or is missing, and a project `stubs` entry naming a stub a package declares already.
+
 ### Changed
+
+- The package requires `vimeo/psalm` at `^7.11.0`.
 
 - `composer psalm` takes an optional `ProcessExecutor`, so a test runs it in process and reads Psalm's output; Composer's own runs Psalm otherwise. The package's command tests run in process, since coverage follows no child process, and the package itself is covered to the line under `bluenostrum/plugin-phpunit` 1.2's `composer coverage`, which `composer ci` runs.
 - `var/psalm.xml` is built with PHP's `Dom\XMLDocument` in place of `DOMDocument`; the written file does not change.

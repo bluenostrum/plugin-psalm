@@ -11,6 +11,8 @@ use Dom\XMLDocument;
 use RuntimeException;
 
 use function array_filter;
+use function array_keys;
+use function array_map;
 use function dirname;
 use function file_exists;
 use function file_put_contents;
@@ -22,11 +24,11 @@ use function sprintf;
 /**
  * The psalm.xml a project runs Psalm with, generated from its composer.json: the shared settings
  * (error level 1, no baseline, no unused-code report, the cache under var/psalm), src/ and tests/
- * with the paths the settings add, vendor/ and the settings' files ignored, and the settings'
- * stubs, plugins and scoped suppressions. Written under var/ on every run, so the root stays clean;
- * var/ is ignored by git in every bluenostrum repository. It sets resolveFromConfigFile="false", so
- * Psalm resolves every path against the root it runs from, and the paths stay as the settings give
- * them.
+ * with the paths the settings add, vendor/ and the settings' files ignored, the stubs the installed
+ * bluenostrum packages declare, and the settings' stubs, plugins and scoped suppressions. Written
+ * under var/ on every run, so the root stays clean; var/ is ignored by git in every bluenostrum
+ * repository. It sets resolveFromConfigFile="false", so Psalm resolves every path against the root
+ * it runs from, and the paths stay as the settings give them.
  *
  * @internal Not part of the package's API; the psalm command is.
  */
@@ -70,7 +72,9 @@ final readonly class Configuration
     /**
      * The configuration of the project as XML.
      *
-     * @throws InvalidSettings
+     * @throws InvalidSettings  When the settings would weaken the shared configuration.
+     * @throws RuntimeException When installed.json is unreadable, or a declared stub is no file
+     *                          inside the package or is missing.
      */
     public static function for(Project $project): string
     {
@@ -84,7 +88,7 @@ final readonly class Configuration
 
         $psalm->appendChild(self::projectFiles($document, $project, $settings));
 
-        self::stubs($document, $psalm, $settings);
+        self::stubs($document, $psalm, $project, $settings);
 
         self::plugins($document, $psalm, $settings);
 
@@ -190,16 +194,26 @@ final readonly class Configuration
         return $psalm;
     }
 
-    /** <stubs> with a file per stub, preloading its classes where the settings ask. */
-    private static function stubs(XMLDocument $document, Element $psalm, Settings $settings): void
+    /**
+     * <stubs> with a file per stub the installed packages declare, then per stub of the settings,
+     * preloading its classes where the settings ask.
+     *
+     * @throws RuntimeException
+     */
+    private static function stubs(XMLDocument $document, Element $psalm, Project $project, Settings $settings): void
     {
-        if ($settings->stubs === []) {
+        $declared = array_map(
+            static fn (string $path): array => ['path' => $path, 'preloadClasses' => false],
+            array_keys(PackageStubs::of($project)),
+        );
+
+        if ($declared === [] && $settings->stubs === []) {
             return;
         }
 
         $stubs = self::element($document, 'stubs');
 
-        foreach ($settings->stubs as $stub) {
+        foreach ([...$declared, ...$settings->stubs] as $stub) {
             $file = self::element($document, 'file', ['name' => $stub['path']]);
 
             if ($stub['preloadClasses']) {
@@ -216,7 +230,7 @@ final readonly class Configuration
      * Writes the configuration under the project's var/ directory, creating it when it is missing,
      * and returns its path.
      *
-     * @throws InvalidSettings
+     * @throws InvalidSettings|RuntimeException
      */
     public static function write(Project $project): string
     {

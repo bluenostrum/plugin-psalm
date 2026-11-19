@@ -108,9 +108,27 @@ configuration, and writes nothing:
   covers one whole; a pattern that starts at all of one (`src/*`) or matches the whole project
   (`*.php`).
 - A plugin that is no class name, or the PHPUnit plugin, which the shared configuration loads
-  already; a stub that is no existing file.
+  already; a stub that is no existing file, or one an installed package declares.
 - A field or setting it does not know, so the error level, a baseline or a suppression everywhere
   cannot be set at all.
+
+### Package stubs
+
+A bluenostrum package ships Psalm stubs to the projects that install it by listing them under
+`extra.psalm.stubs` in its own `composer.json`, each a file relative to the package:
+
+```json
+"extra": {
+    "psalm": {
+        "stubs": ["resources/stubs/doctrine-collections.php"]
+    }
+}
+```
+
+`composer psalm` loads the stubs of every installed `bluenostrum/*` package, in the order Composer
+lists them and before the project's own `stubs`, so a project lists none of them. It refuses a stub
+that is no file inside the package or is missing; reinstalling the package restores it. Packages
+outside bluenostrum are left alone.
 
 ### Excluded paths
 

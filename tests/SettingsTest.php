@@ -424,6 +424,38 @@ final class SettingsTest extends TestCase
         ];
     }
 
+    #[TestDox('A stub an installed package declares is refused, since the configuration loads it on its own')]
+    public function testRefusesAStubAPackageDeclares(): void
+    {
+        $directory = new TemporaryProject();
+
+        $stub = 'vendor/bluenostrum/framework/resources/stubs/brick-math.php';
+
+        $project = $this->project($directory, ['stubs' => ['resources/stubs/symfony.php', './' . $stub]]);
+
+        $directory->write($stub);
+
+        $directory->installed([
+            [
+                'name' => 'bluenostrum/framework',
+                'extra' => ['psalm' => ['stubs' => ['resources/stubs/brick-math.php']]],
+            ],
+        ]);
+
+        try {
+            Settings::of($project);
+
+            Assert::fail('The settings were taken.');
+        } catch (InvalidSettings $invalidSettings) {
+            Assert::assertSame(
+                $project->file() . " weakens the Psalm configuration:\n- "
+                . self::AT . '.stubs[1] holds "./' . $stub . '", which bluenostrum/framework declares under'
+                . ' extra.psalm.stubs and composer psalm loads on its own: remove it.',
+                $invalidSettings->getMessage(),
+            );
+        }
+    }
+
     #[TestDox('Exclusions are refused after the settings, with every problem')]
     public function testRefusesExclusionsAfterTheSettings(): void
     {

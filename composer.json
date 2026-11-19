@@ -15,7 +15,7 @@
         "composer-plugin-api": "^2.6",
         "bluenostrum/plugin-composer": "^1.1.0",
         "psalm/plugin-phpunit": "^0.21.1",
-        "vimeo/psalm": "^7.3.1"
+        "vimeo/psalm": "^7.11.0"
     },
     "require-dev": {
         "bluenostrum/plugin-captainhook": "^2.3.1",

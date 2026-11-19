@@ -71,6 +71,19 @@ final readonly class TemporaryProject
     }
 
     /**
+     * Writes vendor/composer/installed.json listing the packages.
+     *
+     * @param list<array<string, mixed>> $packages
+     */
+    public function installed(array $packages): void
+    {
+        $this->write(
+            'vendor/composer/installed.json',
+            json_encode(['packages' => $packages], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
+        );
+    }
+
+    /**
      * Writes composer.json with the settings under extra.bluenostrum.psalm and, unless null, the
      * exclusions under extra.bluenostrum.exclude.
      */
