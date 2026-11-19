@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-19
+
 ### Added
 
 - Package stubs: `composer psalm` loads the Psalm stubs every installed `bluenostrum/*` package lists under `extra.psalm.stubs` in its `composer.json`, each a file relative to the package, before the project's own `stubs`, so a project need not register a package's stubs itself. It refuses a declared stub that is no file inside the package or is missing, and a project `stubs` entry naming a stub a package declares already.
@@ -40,7 +42,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The shared configuration loads the PHPUnit plugin in every project, since every repository with PHP code runs PHPUnit; `plugins` takes the project's other plugins and refuses the PHPUnit one.
 - `extra.bluenostrum.plugin` declares the command and the settings key to `bluenostrum/plugin-captainhook`, whose `verify` runs `composer psalm`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-psalm/compare/1.1.2...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-psalm/compare/1.2.0...HEAD
+[1.2.0]: https://github.com/bluenostrum/plugin-psalm/compare/1.1.2...1.2.0
 [1.1.2]: https://github.com/bluenostrum/plugin-psalm/compare/1.1.1...1.1.2
 [1.1.0]: https://github.com/bluenostrum/plugin-psalm/compare/1.0.0...1.1.0
 [1.0.0]: https://github.com/bluenostrum/plugin-psalm/releases/tag/1.0.0
