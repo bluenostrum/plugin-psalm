@@ -4,7 +4,7 @@ This file provides guidance to AI coding agents when working with code in this r
 
 ## Overview
 
-This is the shared Psalm package (`bluenostrum/plugin-psalm`): a Composer plugin providing `composer psalm`, which writes a repository's `var/psalm.xml` from the shared settings and the repository's settings in `composer.json` and runs Psalm on it. It owns the Psalm toolchain, Psalm 7 (`vimeo/psalm` `^7.11.0`) and the PHPUnit plugin (`psalm/plugin-phpunit` `^0.21`), so its consumers require neither: every bluenostrum repository requires it as a dev dependency, the plugin repositories as well as framework and the applications (api-utility, api-platform), and runs Psalm 7 through `composer psalm`, with no `psalm.xml` of its own. Its one runtime bluenostrum dependency is `bluenostrum/plugin-composer`, the reading of a project every tool plugin shares (`Project`, `Problems`, `InvalidSettings`, `SharedExclusions`). `README.md` documents the consumer side and the settings.
+This is the shared Psalm package (`bluenostrum/plugin-psalm`): a Composer plugin providing `composer psalm`, which writes a repository's `var/psalm.xml` from the shared settings and the repository's settings in `composer.json` and runs Psalm on it. It owns the Psalm toolchain, Psalm 7 (`vimeo/psalm` `^7.12.0`) and the PHPUnit plugin (`psalm/plugin-phpunit` `^1.3.2`), so its consumers require neither: every bluenostrum repository requires it as a dev dependency, the plugin repositories as well as framework and the applications (api-utility, api-platform), and runs Psalm 7 through `composer psalm`, with no `psalm.xml` of its own. Its one runtime bluenostrum dependency is `bluenostrum/plugin-composer`, the reading of a project every tool plugin shares (`Project`, `Problems`, `InvalidSettings`, `SharedExclusions`). `README.md` documents the consumer side and the settings.
 
 ## Commands
 
@@ -20,7 +20,7 @@ The sibling plugins resolve from their tags like any other dependency, pinned in
 | `composer verify` | `doctor`, then every tool in parallel; prints only failed logs and a summary line (`VERIFY_VERBOSE=1` for all) | An answer without a stamp |
 | `composer pre-commit` | `verify`, skipped when the tree is unchanged since its last pass | Once before committing; the commit hook trusts its stamp |
 | `composer pre-push` | `verify`, same stamp rule under its own stamp | Push hook |
-| `composer ci` | Every tool serially, `coverage` among them, then full Infection | CI, on PHP 8.5 (`.github/workflows/test.yml`) |
+| `composer ci` | Every tool serially, `coverage` among them, then full Infection | CI, on PHP 8.6 (`.github/workflows/test.yml`) |
 
 ### Validation Loop
 
@@ -36,6 +36,6 @@ Iterate with scoped runs of the tools, then run `composer pre-commit` once. Ever
 
 ## Development Standards
 
-- PHP 8.5, `declare(strict_types=1)` everywhere, final classes, Psalm level 1 and PHPStan level max with the shared bluenostrum rules, PHP_CodeSniffer on the Bluenostrum standard, 100% line coverage and 100% mutation score.
+- PHP 8.6, `declare(strict_types=1)` everywhere, final classes, Psalm level 1 and PHPStan level max with the shared bluenostrum rules, PHP_CodeSniffer on the Bluenostrum standard, 100% line coverage and 100% mutation score.
 - A test asserts a refusal's whole message, not a fragment of it.
 - Conventional Commits; no AI attribution lines.

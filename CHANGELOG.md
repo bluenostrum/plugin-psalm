@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Requires PHP 8.6 (`^8.6`), up from 8.5.12; CI runs on 8.6.
+- Requires Psalm 7.12 (`vimeo/psalm` `^7.12.0`), the first release that runs on PHP 8.6: 7.11 reads `SORT_LOCALE_STRING`, deprecated since 8.6, and its error handler turns the deprecation into a crash. It moves the PHPUnit plugin to `psalm/plugin-phpunit` `^1.3.2`, the first line that accepts the plugin API Psalm 7.12 requires.
+
 ## [1.2.1] - 2026-11-19
 
 ### Fixed
