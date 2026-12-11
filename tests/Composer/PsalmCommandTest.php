@@ -127,7 +127,7 @@ final class PsalmCommandTest extends TestCase
             $ran->runs,
         );
 
-        Assert::assertStringContainsString('No errors found!', $ran->psalm);
+        Assert::assertMatchesRegularExpression('/No errors found!|^0 issues$/m', $ran->psalm);
 
         Assert::assertSame('', $ran->messages);
 
