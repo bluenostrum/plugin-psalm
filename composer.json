@@ -1,7 +1,7 @@
 {
     "name": "bluenostrum/plugin-psalm",
     "description": "The composer psalm command, running Psalm on the configuration every bluenostrum repository shares",
-    "license": "proprietary",
+    "license": "MIT",
     "type": "composer-plugin",
     "authors": [
         {

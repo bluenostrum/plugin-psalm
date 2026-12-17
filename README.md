@@ -1,21 +1,22 @@
 # bluenostrum/plugin-psalm
 
-The `composer psalm` command: Psalm on the configuration every bluenostrum repository shares,
+The `composer psalm` command: Psalm on a strict shared configuration,
 with the additions a repository needs, scoped and justified, and nothing that weakens it.
 
+## Before you adopt it
+
+The package is published under the MIT licence. It is opinionated by design:
+
+- It owns the whole configuration, error level 1 included. A project adds paths, stubs, plugins
+  and scoped suppressions under `extra.bluenostrum.psalm` in `composer.json`, each suppression
+  with its reason, but no setting lowers the level, adds a baseline or suppresses an issue
+  everywhere. An existing codebase should expect a long first report.
+- It owns the toolchain: Psalm 7 and its PHPUnit plugin come with it.
+- It works on its own: require it and run `composer psalm`. With `bluenostrum/plugin-captainhook`,
+  it also runs in the shared `composer verify` pipeline and git hooks.
+- It needs PHP 8.6 and Composer 2.6 or later.
+
 ## Installation
-
-The package is private; it is served by the bluenostrum Composer registry, which needs read access
-to the bluenostrum repositories on GitHub:
-
-```json
-"repositories": [
-    {
-        "type": "composer",
-        "url": "https://bluenostrum.com/packages"
-    }
-]
-```
 
 ```bash
 composer require --dev bluenostrum/plugin-psalm
@@ -23,7 +24,7 @@ composer require --dev bluenostrum/plugin-psalm
 
 The package is a Composer plugin; allow it in `config.allow-plugins`, through the `bluenostrum/plugin-*` pattern that covers every bluenostrum plugin, and delete the repository's
 `psalm.xml` and its `psalm` script, which the command replaces. Nothing else changes: the command
-writes its file under `var/`, which every bluenostrum repository ignores already.
+writes its file under `var/`, which the project keeps out of git.
 
 The package owns the Psalm toolchain: it requires Psalm 7 (`vimeo/psalm` `^7.12.0`) and the PHPUnit
 plugin (`psalm/plugin-phpunit` `^1.3.2`), so a repository requires neither itself and drops both
