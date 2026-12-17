@@ -174,6 +174,16 @@ final class ConfigurationTest extends TestCase
         );
     }
 
+    #[TestDox('The stubs an installed package declares under extra.psalm.stubs are not loaded')]
+    public function testIgnoresThePackageStubs(): void
+    {
+        $project = $this->project(null, 'src/A.php', 'vendor/bluenostrum/framework/stub.php');
+
+        $project->installed([['name' => 'bluenostrum/framework', 'extra' => ['psalm' => ['stubs' => ['stub.php']]]]]);
+
+        Assert::assertStringNotContainsString('<stubs>', Configuration::for(Project::at($project->root)));
+    }
+
     #[TestDox('src/ and tests/ are listed only where they exist')]
     public function testListsOnlyTheExistingAnalysedPaths(): void
     {
@@ -190,45 +200,6 @@ final class ConfigurationTest extends TestCase
             . "  </projectFiles>\n"
             . self::PHPUNIT
             . "</psalm>\n",
-            Configuration::for(Project::at($project->root)),
-        );
-    }
-
-    #[TestDox('The stubs the installed packages declare come before the stubs of the settings')]
-    public function testLoadsThePackageStubsFirst(): void
-    {
-        $project = $this->project(
-            ['stubs' => ['resources/stubs/symfony.php']],
-            'src/A.php',
-            'resources/stubs/symfony.php',
-            'vendor/bluenostrum/framework/resources/stubs/brick-math.php',
-        );
-
-        $project->installed([
-            [
-                'name' => 'bluenostrum/framework',
-                'extra' => ['psalm' => ['stubs' => ['resources/stubs/brick-math.php']]],
-            ],
-        ]);
-
-        Assert::assertStringContainsString(
-            "  <stubs>\n"
-            . "    <file name=\"vendor/bluenostrum/framework/resources/stubs/brick-math.php\"/>\n"
-            . "    <file name=\"resources/stubs/symfony.php\"/>\n"
-            . "  </stubs>\n",
-            Configuration::for(Project::at($project->root)),
-        );
-    }
-
-    #[TestDox('The stubs the installed packages declare are loaded without a setting')]
-    public function testLoadsThePackageStubsWithoutSettings(): void
-    {
-        $project = $this->project(null, 'src/A.php', 'vendor/bluenostrum/framework/stub.php');
-
-        $project->installed([['name' => 'bluenostrum/framework', 'extra' => ['psalm' => ['stubs' => ['stub.php']]]]]);
-
-        Assert::assertStringContainsString(
-            "  <stubs>\n    <file name=\"vendor/bluenostrum/framework/stub.php\"/>\n  </stubs>\n",
             Configuration::for(Project::at($project->root)),
         );
     }

@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Released publicly on Packagist under the MIT licence; it was proprietary.
 
+### Removed
+
+- The Psalm stubs installed `bluenostrum/*` packages declare under `extra.psalm.stubs` are no longer loaded on their own, and a stub a package declares is no longer refused in `extra.bluenostrum.psalm.stubs`. A project lists the stubs it wants there by their path under `vendor/`, such as `vendor/bluenostrum/framework/resources/stubs/doctrine.php`.
+
 ## [1.3.1] - 2026-12-11
 
 ### Changed

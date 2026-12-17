@@ -76,9 +76,6 @@ final class Settings
     /** @var list<string> the analysed paths, relative to the root */
     private array $analysed = self::ANALYSED;
 
-    /** @var array<string, string> the stubs the installed packages declare, keyed to each package */
-    private array $declared = [];
-
     /**
      * @param list<string>                                    $paths
      * @param list<string>                                    $ignoreFiles the ignored and the excluded paths
@@ -453,8 +450,8 @@ final class Settings
     }
 
     /**
-     * One stub file, relative to the root; null, with a problem, when it is outside the project,
-     * missing, or one an installed package declares.
+     * One stub file, relative to the root; null, with a problem, when it is outside the project or
+     * missing.
      */
     private function stub(string $at, string $path): string|null
     {
@@ -517,34 +514,20 @@ final class Settings
         return $path === null ? null : ['path' => $path, 'preloadClasses' => $preload === true];
     }
 
-    /**
-     * Why $path, $relative to the root, is no stub to list: missing, or declared by an installed
-     * package; null when it is one.
-     */
+    /** Why $path, $relative to the root, is no stub to list: missing; null when it is one. */
     private function stubProblem(string $at, string $path, string $relative): string|null
     {
-        if (! is_file($this->project->root . '/' . $relative)) {
-            return sprintf('%s holds "%s", which does not exist.', $at, $path);
+        if (is_file($this->project->root . '/' . $relative)) {
+            return null;
         }
 
-        $package = $this->declared[$relative] ?? null;
-
-        return $package === null ? null : sprintf(
-            '%s holds "%s", which %s declares under extra.psalm.stubs and composer psalm loads on its own:'
-            . ' remove it.',
-            $at,
-            $path,
-            $package,
-        );
+        return sprintf('%s holds "%s", which does not exist.', $at, $path);
     }
 
     /**
-     * The stub files, each a path, or an object of the path and whether Psalm preloads its classes;
-     * never one an installed package declares, which the configuration loads on its own.
+     * The stub files, each a path, or an object of the path and whether Psalm preloads its classes.
      *
      * @return list<array{path: string, preloadClasses: bool}>
-     *
-     * @throws RuntimeException When the installed packages cannot be read.
      */
     private function stubs(mixed $value): array
     {
@@ -557,8 +540,6 @@ final class Settings
 
             return [];
         }
-
-        $this->declared = PackageStubs::of($this->project);
 
         $stubs = [];
 

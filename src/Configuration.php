@@ -11,8 +11,6 @@ use Dom\XMLDocument;
 use RuntimeException;
 
 use function array_filter;
-use function array_keys;
-use function array_map;
 use function dirname;
 use function file_exists;
 use function file_put_contents;
@@ -75,8 +73,7 @@ final readonly class Configuration
      * The configuration of the project as XML.
      *
      * @throws InvalidSettings  When the settings would weaken the shared configuration.
-     * @throws RuntimeException When installed.json is unreadable, or a declared stub is no file
-     *                          inside the package or is missing.
+     * @throws RuntimeException When installed.json is unreadable.
      */
     public static function for(Project $project): string
     {
@@ -90,7 +87,7 @@ final readonly class Configuration
 
         $psalm->appendChild(self::projectFiles($document, $project, $settings));
 
-        self::stubs($document, $psalm, $project, $settings);
+        self::stubs($document, $psalm, $settings);
 
         self::plugins($document, $psalm, $settings);
 
@@ -197,25 +194,17 @@ final readonly class Configuration
     }
 
     /**
-     * <stubs> with a file per stub the installed packages declare, then per stub of the settings,
-     * preloading its classes where the settings ask.
-     *
-     * @throws RuntimeException
+     * <stubs> with a file per stub of the settings, preloading its classes where the settings ask.
      */
-    private static function stubs(XMLDocument $document, Element $psalm, Project $project, Settings $settings): void
+    private static function stubs(XMLDocument $document, Element $psalm, Settings $settings): void
     {
-        $declared = array_map(
-            static fn (string $path): array => ['path' => $path, 'preloadClasses' => false],
-            array_keys(PackageStubs::of($project)),
-        );
-
-        if ($declared === [] && $settings->stubs === []) {
+        if ($settings->stubs === []) {
             return;
         }
 
         $stubs = self::element($document, 'stubs');
 
-        foreach ([...$declared, ...$settings->stubs] as $stub) {
+        foreach ($settings->stubs as $stub) {
             $file = self::element($document, 'file', ['name' => $stub['path']]);
 
             if ($stub['preloadClasses']) {
