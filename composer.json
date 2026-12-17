@@ -1,14 +1,26 @@
 {
     "name": "bluenostrum/plugin-psalm",
-    "description": "The composer psalm command, running Psalm on the configuration every bluenostrum repository shares",
+    "description": "A strict Psalm configuration at error level 1, written from composer.json, and a composer psalm command running it",
     "license": "MIT",
     "type": "composer-plugin",
+    "keywords": [
+        "psalm",
+        "static-analysis",
+        "code-quality",
+        "composer-plugin"
+    ],
     "authors": [
         {
             "name": "Antonio del Olmo",
             "email": "adelolmo@bluenostrum.com"
         }
     ],
+    "homepage": "https://github.com/bluenostrum/plugin-psalm",
+    "support": {
+        "issues": "https://github.com/bluenostrum/plugin-psalm/issues",
+        "source": "https://github.com/bluenostrum/plugin-psalm",
+        "security": "https://github.com/bluenostrum/plugin-psalm/security/policy"
+    },
     "require": {
         "php": "^8.6",
         "ext-dom": "*",
