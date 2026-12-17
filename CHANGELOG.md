@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-17
+
 ### Added
 
 - The package metadata names its homepage, issue tracker, source and security policy, and keywords for Packagist search.
@@ -82,7 +84,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The shared configuration loads the PHPUnit plugin in every project, since every repository with PHP code runs PHPUnit; `plugins` takes the project's other plugins and refuses the PHPUnit one.
 - `extra.bluenostrum.plugin` declares the command and the settings key to `bluenostrum/plugin-captainhook`, whose `verify` runs `composer psalm`.
 
-[Unreleased]: https://github.com/bluenostrum/plugin-psalm/compare/1.3.1...HEAD
+[Unreleased]: https://github.com/bluenostrum/plugin-psalm/compare/2.0.0...HEAD
+[2.0.0]: https://github.com/bluenostrum/plugin-psalm/compare/1.3.1...2.0.0
 [1.3.1]: https://github.com/bluenostrum/plugin-psalm/compare/1.3.0...1.3.1
 [1.3.0]: https://github.com/bluenostrum/plugin-psalm/compare/1.2.1...1.3.0
 [1.2.1]: https://github.com/bluenostrum/plugin-psalm/compare/1.2.0...1.2.1
