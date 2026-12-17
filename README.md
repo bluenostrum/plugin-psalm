@@ -134,30 +134,29 @@ lists them and before the project's own `stubs`, so a project lists none of them
 that is no file inside the package or is missing; reinstalling the package restores it. Packages
 outside bluenostrum are left alone.
 
-### Excluded paths
+### Paths no tool checks
 
-A path that is no code to check at all, fixtures, generated files or a test project, goes under
-`extra.bluenostrum.exclude`, the key every bluenostrum tool plugin reads, so it is listed once for
-all of them:
+A path that holds no code to check, such as fixtures, generated files or a test project, goes
+once under `extra.bluenostrum.exclude`, which every bluenostrum tool plugin reads, instead of once
+per tool:
 
 ```json
 "extra": {
     "bluenostrum": {
         "exclude": [
             {
-                "paths": ["tests/Fixture", "tests/Generated/*.php"],
-                "reason": "Fixtures and generated code, which no tool checks."
+                "paths": ["tests/Fixture", "resources/generated/*.php"],
+                "reason": "Fixtures and generated code hold nothing to check."
             }
         ]
     }
 }
 ```
 
-Each entry holds the `paths`, relative to the root, and the `reason` they hold no code to check.
-Only `*` is a wildcard: it matches any characters within one path segment, never across `/`, and
-is expanded against the root; `?` and `[` match themselves. A directory excludes what lies inside
-it, not a sibling sharing its name's start: `tests/Fixture` leaves `tests/Fixtures/` and
-`tests/FixtureTest.php` analysed.
+Each exclusion holds `paths`, relative to the root, and the `reason` they hold no code to check.
+Only `*` is a wildcard, matching any characters within one path segment, never across `/`; a `?`
+or `[` stands for itself. A directory excludes what lies below it, never a sibling sharing its
+name: `tests/Fixture` leaves `tests/FixtureTest.php` and `tests/Fixtures/` alone.
 
 Every path or match Psalm analyses something of, inside an analysed path, one, or one around a path
 `paths` adds (Psalm then analyses nothing there), joins `<ignoreFiles>`, a `<directory>` or a
@@ -165,12 +164,16 @@ Every path or match Psalm analyses something of, inside an analysed path, one, o
 is left out of `var/psalm.xml`, never refused, since another tool may check it. `ignoreFiles` keeps
 working, with its own rules, for what Psalm alone leaves alone.
 
-The command refuses, after the problems of `extra.bluenostrum.psalm`, exclusions that are no list,
-an entry that is no object of `paths` and `reason`, misses either or holds another field, and a
-path that is absolute, climbs out with `..`, is the whole project (`.`), matches nothing, or covers
-all of `bin`, `public`, `src` or `tests`: by naming it, or by matching everything directly inside
-it, dotfiles included (`src/*`, or `src/*.php` when `src` holds PHP files only), one line for each
-directory covered.
+The command refuses, after the problems of the other settings:
+
+- An `exclude` that is no list, an exclusion that is no object of `paths` and `reason`, one
+  without either or with a field it does not know, and a path or reason that is blank.
+- A path that is absolute or climbs out with `..`, is the whole project (`.`), or matches nothing.
+- A path that covers a layout directory, `bin`, `public`, `src` or `tests`, one problem each:
+  one that is the directory, or matches every file and directory directly inside it, dotfiles
+  included (`src/*`, or `src/*.php` when `src` holds PHP files only).
+
+## With plugin-captainhook
 
 `extra.bluenostrum.plugin` in this package's `composer.json` declares the command and the
 settings key to `bluenostrum/plugin-captainhook`, whose `verify` runs `composer psalm`.
