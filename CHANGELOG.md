@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - Requires `bluenostrum/plugin-composer` `^2.0.0`, and the repository develops against the other bluenostrum plugins' public releases.
+- Requires Psalm 7.55 (`vimeo/psalm` `^7.55.0`), up from `^7.12.0`. A project on an older Psalm 7 moves to it, and Psalm may report new issues there.
 
 ## [2.0.0] - 2026-12-17
 
