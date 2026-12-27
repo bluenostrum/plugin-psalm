@@ -14,7 +14,7 @@ The package is published under the MIT licence. It is opinionated by design:
 - It owns the toolchain: Psalm 7 and its PHPUnit plugin come with it.
 - It works on its own: require it and run `composer psalm`. With `bluenostrum/plugin-captainhook`,
   it also runs in the shared `composer verify` pipeline and git hooks.
-- It needs PHP 8.6 and Composer 2.6 or later.
+- It needs PHP 8.6.1 and Composer 2.6 or later.
 
 ## Installation
 

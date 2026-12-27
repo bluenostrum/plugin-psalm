@@ -22,7 +22,7 @@
         "security": "https://github.com/bluenostrum/plugin-psalm/security/policy"
     },
     "require": {
-        "php": "^8.6",
+        "php": "^8.6.1",
         "ext-dom": "*",
         "composer-plugin-api": "^2.6",
         "bluenostrum/plugin-composer": "^2.0.0",
