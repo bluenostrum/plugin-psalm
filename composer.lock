@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "87f392088384fdef91ce9229ff1278a5",
+    "content-hash": "dc7cc89b2736d355f1e3189a24c586b9",
     "packages": [
         {
             "name": "amphp/amp",
@@ -4866,33 +4866,33 @@
         },
         {
             "name": "bluenostrum/plugin-rector",
-            "version": "3.0.1",
+            "version": "3.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/bluenostrum/plugin-rector.git",
-                "reference": "a1ea218de30aefa4aaf443c8cefda0972356e43a"
+                "reference": "eb76d1d3c5e2b15116d151a916c12846532bf218"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/bluenostrum/plugin-rector/zipball/a1ea218de30aefa4aaf443c8cefda0972356e43a",
-                "reference": "a1ea218de30aefa4aaf443c8cefda0972356e43a",
+                "url": "https://api.github.com/repos/bluenostrum/plugin-rector/zipball/eb76d1d3c5e2b15116d151a916c12846532bf218",
+                "reference": "eb76d1d3c5e2b15116d151a916c12846532bf218",
                 "shasum": ""
             },
             "require": {
-                "bluenostrum/plugin-composer": "^2.0.0",
+                "bluenostrum/plugin-composer": "^2.0.1",
                 "composer-plugin-api": "^2.6",
                 "php": "^8.6.1",
                 "phpstan/phpstan": "^2.4",
-                "rector/rector": "^2.9.3"
+                "rector/rector": "^2.9.8"
             },
             "require-dev": {
-                "bluenostrum/plugin-captainhook": "^3.0.0",
-                "bluenostrum/plugin-dependency-analyser": "^3.0.0",
-                "bluenostrum/plugin-infection": "^3.0.0",
-                "bluenostrum/plugin-phpcs": "^3.0.0",
-                "bluenostrum/plugin-phpstan": "^3.0.0",
-                "bluenostrum/plugin-phpunit": "^2.0.0",
-                "bluenostrum/plugin-psalm": "^2.0.0",
+                "bluenostrum/plugin-captainhook": "^3.0.1",
+                "bluenostrum/plugin-dependency-analyser": "^3.0.1",
+                "bluenostrum/plugin-infection": "^3.0.1",
+                "bluenostrum/plugin-phpcs": "^3.0.1",
+                "bluenostrum/plugin-phpstan": "^3.0.1",
+                "bluenostrum/plugin-phpunit": "^2.0.1",
+                "bluenostrum/plugin-psalm": "^2.1.0",
                 "composer/composer": "^2.11.4",
                 "php-parallel-lint/php-parallel-lint": "^1.4",
                 "phpunit/phpunit": "^13.5.2",
@@ -4998,8 +4998,8 @@
                 "security": "https://github.com/bluenostrum/plugin-rector/security/policy",
                 "source": "https://github.com/bluenostrum/plugin-rector"
             },
-            "time": "2026-12-27T16:20:06+00:00",
-            "published-time": "2026-12-27T16:21:17+00:00"
+            "time": "2026-12-31T12:07:00+00:00",
+            "published-time": "2026-12-31T12:09:45+00:00"
         },
         {
             "name": "captainhook/captainhook",
