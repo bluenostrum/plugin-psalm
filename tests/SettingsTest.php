@@ -187,7 +187,7 @@ final class SettingsTest extends TestCase
                 ],
             ],
             [
-                self::AT . '.plugins holds "Psalm\\PhpUnitPlugin\\Plugin"' . self::LOADED,
+                self::AT . ('.plugins holds "' . Plugin::class . '"') . self::LOADED,
                 self::AT . '.plugins holds "\\psalm\\phpunitplugin\\plugin"' . self::LOADED,
             ],
         ];
@@ -195,7 +195,7 @@ final class SettingsTest extends TestCase
         yield 'plugins naming the PHPUnit plugin besides another refusal' => [
             ['plugins' => [Plugin::class, 'Acme Plugin']],
             [
-                self::AT . '.plugins holds "Psalm\\PhpUnitPlugin\\Plugin"' . self::LOADED,
+                self::AT . ('.plugins holds "' . Plugin::class . '"') . self::LOADED,
                 self::AT . '.plugins holds "Acme Plugin", which is no class name.',
             ],
         ];
@@ -390,7 +390,7 @@ final class SettingsTest extends TestCase
                 self::AT . '.suppress[4].issue holds "CodeIssue", which is no Psalm issue type.',
                 self::AT . '.suppress[5].issue holds "ArgumentIssue", which is no Psalm issue type.',
                 self::AT . '.suppress[6].issue holds "mixedAssignment", which is no Psalm issue type.',
-                self::AT . '.suppress[7].issue holds "Psalm\\Issue\\MixedAssignment", which is no Psalm issue type.',
+                self::AT . ('.suppress[7].issue holds "' . MixedAssignment::class . '", which is no Psalm issue type.'),
                 self::AT . ".suppress[8].issue holds \"MixedAssignment\n\", which is no Psalm issue type.",
                 self::AT . '.suppress[9].issue holds "Config", which is no Psalm issue type.',
             ],
