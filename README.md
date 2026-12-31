@@ -26,8 +26,8 @@ The package is a Composer plugin; allow it in `config.allow-plugins`, through th
 `psalm.xml` and its `psalm` script, which the command replaces. Nothing else changes: the command
 writes its file under `var/`, which the project keeps out of git.
 
-The package owns the Psalm toolchain: it requires Psalm 7 (`vimeo/psalm` `^7.55.0`) and the PHPUnit
-plugin (`psalm/plugin-phpunit` `^1.3.2`), so a repository requires neither itself and drops both
+The package owns the Psalm toolchain: it requires Psalm 7 (`vimeo/psalm` `^7.60.0`) and the PHPUnit
+plugin (`psalm/plugin-phpunit` `^1.7.1`), so a repository requires neither itself and drops both
 from its `require-dev`. A repository still on Psalm 6 cannot install it.
 
 ```json
